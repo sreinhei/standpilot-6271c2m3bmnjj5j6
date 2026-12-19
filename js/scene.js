@@ -102,6 +102,22 @@ window.Viewer = function (host, cb) {
         const wv = (((x >> 1) & 1) ^ ((y >> 1) & 1)) ? 1 : 0;
         if (bump) { d[o] = d[o + 1] = d[o + 2] = (0.5 * wv + 0.3 * W[i] + 0.2 * N[i]) * 255; return; }
         const v = 0.86 + 0.08 * wv + 0.08 * (W[i] - 0.5) + 0.1 * (N[i] - 0.5); d[o] = r * v; d[o + 1] = g * v; d[o + 2] = b * v; }); },
+    // Ladeboden / Kistenholz: Dielen längs u (8 je Kachel), Maserung, Fugen
+    plank: () => { const N = field('plN', 512, 8, 4, 61), W = white('plW', 512, 62), L2 = field('plL', 512, 4, 3, 63), rt = rng(64), tone = Float32Array.from({ length: 8 }, () => rt());
+      return pixTex('fxPlank', 512, true, null, (d, o, i, x, y) => { const p = y >> 6, e = y & 63, seam = e < 2 ? 0.45 : e < 3 ? 0.8 : 1, gr = 0.5 + 0.5 * Math.sin(y * 0.55 + N[i] * 7 + p * 3);
+        const v = (0.8 + 0.2 * tone[p] - 0.14 * gr * gr + 0.06 * (W[i] - 0.5) + 0.14 * (L2[i] - 0.5)) * seam; d[o] = 168 * v; d[o + 1] = 126 * v; d[o + 2] = 84 * v; }); },
+    // Wellpappe
+    card: () => { const N = field('cdN', 256, 8, 4, 71), W = white('cdW', 256, 72);
+      return pixTex('fxCard', 256, true, null, (d, o, i, x, y) => { const v = 0.93 + 0.1 * (N[i] - 0.5) + 0.07 * (W[i] - 0.5) + 0.015 * Math.sin(y * 0.8); d[o] = 198 * v; d[o + 1] = 156 * v; d[o + 2] = 106 * v; }); },
+    // Trapezblech-Fassade (4 Rippen je Kachel)
+    rib: () => { const N = field('rbN', 256, 4, 3, 81);
+      return pixTex('fxRib', 256, true, null, (d, o, i, x) => { const t = (x % 64) / 64, r = t < 0.14 ? 1.06 : t < 0.2 ? 0.8 : t < 0.86 ? 0.95 : t < 0.92 ? 1.1 : 1.06; const v = r * (0.95 + 0.08 * (N[i] - 0.5)); d[o] = 205 * v; d[o + 1] = 209 * v; d[o + 2] = 214 * v; }); },
+    // Tränenblech (Bump)
+    checker: () => pixTex('fxChecker', 256, false, null, (d, o, i, x, y) => { const cx = (x % 32) - 16, cy = (y % 32) - 16, par = ((x >> 5) + (y >> 5)) & 1, a = par ? cx + cy : cx - cy, b = par ? cx - cy : cx + cy;
+      d[o] = d[o + 1] = d[o + 2] = Math.abs(a) < 13 && Math.abs(b) < 3.5 ? 235 : 70; }),
+    // LKW-Plane: feine Gewebestruktur + senkrechte Falten (3 je Kachel)
+    tarp: col => { const [r, g, b] = rgbOf(col), W = white('tpW', 256, 91), N = field('tpN', 256, 8, 3, 92);
+      return pixTex('fxTarp' + col, 256, true, null, (d, o, i, x) => { const v = (0.9 + 0.1 * Math.sin(x / 256 * Math.PI * 6)) * (0.94 + 0.05 * (W[i] - 0.5) + 0.07 * (N[i] - 0.5)); d[o] = r * v; d[o + 1] = g * v; d[o + 2] = b * v; }); },
     // Wandfarbe: kaum sichtbare Wolkigkeit gegen „Plastik-Look“
     paint: () => { const N = field('paintN', 256, 4, 4, 51); return pixTex('fxPaint', 256, true, null, (d, o, i) => { d[o] = d[o + 1] = d[o + 2] = (0.955 + 0.06 * (N[i] - 0.5)) * 255; }); }
   };
@@ -117,6 +133,17 @@ window.Viewer = function (host, cb) {
         g.shadowColor = '#fff'; g.shadowBlur = Math.min(mx, my) * 0.9; g.fillStyle = '#fff'; g.fillRect(mx, my, cw - 2 * mx, ch - 2 * my);
         g.shadowBlur = 0; g.clearRect(mx, my, cw - 2 * mx, ch - 2 * my); }); }
   };
+  GX.wire = () => canvasTex('fxWire', 128, 128, g => { g.clearRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 4; k++) { g.moveTo(k * 32 + 16, 0); g.lineTo(k * 32 + 16, 128); g.moveTo(0, k * 32 + 16); g.lineTo(128, k * 32 + 16); } g.stroke(); }, [8, 8]);
+  // Versandetikett je Montagephase (Farbstreifen = Phasenfarbe wie im Schema-Modus)
+  GX.label = ph => canvasTex('fxLbl' + ph, 128, 80, g => {
+    g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, 128, 80); g.fillStyle = PH_COL[ph] || '#888'; g.fillRect(0, 0, 128, 20);
+    g.fillStyle = '#fff'; g.font = '700 14px Arial, sans-serif'; g.fillText('PHASE ' + ph, 8, 15);
+    g.fillStyle = '#2a2d33'; for (let k = 0; k < 3; k++) g.fillRect(8, 28 + k * 8, 60 + ((ph * 17 + k * 23) % 44), 3);
+    const r = rng(100 + ph); for (let x = 8; x < 120;) { const w = 1 + (r() * 3 | 0); g.fillRect(x, 56, w, 18); x += w + 1 + (r() * 3 | 0); } });
+  GX.sticker = kind => canvasTex('fxStk' + kind, 128, 128, g => {
+    if (kind === 'n') { g.fillStyle = '#d7192a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '700 22px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('NICHT', 64, 54); g.fillText('STAPELN', 64, 84); return; }
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d7192a'; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118);
+    g.fillStyle = '#d7192a'; g.beginPath(); g.moveTo(40, 22); g.lineTo(88, 22); g.quadraticCurveTo(86, 66, 66, 70); g.lineTo(66, 96); g.lineTo(84, 104); g.lineTo(44, 104); g.lineTo(62, 96); g.lineTo(62, 70); g.quadraticCurveTo(42, 66, 40, 22); g.fill(); });
   const fxMats = {};
   const fxMat = (k, make) => fxMats[k] || (fxMats[k] = make());
   const glowMat = (tex, col, op, side) => fxMat('g' + tex.uuid + col + op + (side || ''), () => new T.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: side || T.FrontSide }));
@@ -153,7 +180,28 @@ window.Viewer = function (host, cb) {
     hall: () => ({ color: '#ffffff', roughness: 1, map: TX.concrete(true), roughnessMap: TX.concrete(true, true), tile: 6, env: 0.9 }),
     neighbor: () => ({ color: '#f2f2f0', roughness: 0.7, transparent: true, opacity: 0.85, map: TX.paint() }),
     duct: () => ({ color: '#6d747c', roughness: 0.4, metalness: 0.8 }), shaft: () => ({ color: '#a8adb3', roughness: 0.4, metalness: 0.8 }), rig: () => ({ color: '#e4002b', roughness: 0.4 }),
-    podest: () => ({ color: '#2a2d33', roughness: 0.32, metalness: 0.15, env: 0.8 })
+    podest: () => ({ color: '#2a2d33', roughness: 0.32, metalness: 0.15, env: 0.8 }),
+    // Lkw / Ladung
+    truckPaint: o => ({ color: o.color || '#ff4f00', roughness: 0.3, metalness: 0.3, env: 1.1 }),
+    glassDark: () => ({ color: '#141b24', roughness: 0.04, metalness: 0.7, env: 1.6 }),
+    rubber: () => ({ color: '#1a1b1d', roughness: 0.88, env: 0.3 }),
+    rim: () => ({ color: '#c9cdd2', roughness: 0.25, metalness: 1, env: 1.1 }),
+    plank: () => ({ color: '#ffffff', roughness: 0.8, map: TX.plank(), tile: 1, env: 0.3 }),
+    crate: () => ({ color: '#f0dcbc', roughness: 0.85, map: TX.plank(), env: 0.3 }),
+    batten: () => ({ color: '#c9a77a', roughness: 0.85, map: TX.plank(), env: 0.3 }),
+    card: () => ({ color: '#ffffff', roughness: 0.9, map: TX.card(), env: 0.25 }),
+    tape: () => ({ color: '#c79c5e', roughness: 0.3, env: 0.8 }),
+    caseBody: o => ({ color: o.color || '#1c1e22', roughness: 0.6, map: TX.paint(), env: 0.4 }),
+    film: () => ({ color: '#eef4f8', roughness: 0.12, transparent: true, opacity: 0.3, depthWrite: false, env: 1.5 }),
+    blanket: () => ({ color: '#ffffff', roughness: 1, map: TX.fabric('#3e4550'), bumpMap: TX.fabric('#808080', true), bumpScale: 0.01, env: 0.25 }),
+    band: () => ({ color: '#f4f4f2', roughness: 0.5 }),
+    strap: () => ({ color: '#f08a00', roughness: 0.7, map: TX.fabric('#ffffff'), env: 0.3 }),
+    tarp: o => ({ color: '#ffffff', roughness: 0.75, map: TX.tarp(o.color || '#2f4d6e'), side: T.DoubleSide, tile: 1.2, env: 0.4 }),
+    sheet: o => ({ color: o.color || '#eceef0', roughness: 0.45, metalness: 0.1, env: 0.8 }),
+    cladding: () => ({ color: '#ffffff', roughness: 0.6, metalness: 0.3, map: TX.rib(), tile: 1, env: 0.6 }),
+    plate: () => ({ color: '#cfd3d8', roughness: 0.4, metalness: 1, map: TX.brushed(false), bumpMap: TX.checker(), bumpScale: 0.02, env: 1.0 }),
+    lineY: o => ({ color: o.color || '#e3b10f', roughness: 0.7, env: 0.3 }),
+    cage: () => ({ color: '#b7bdc4', roughness: 0.4, metalness: 0.8, map: GX.wire(), alphaTest: 0.5, side: T.DoubleSide, env: 0.8 })
   };
   function M(name, opt = {}) {
     const key = [name, opt.color, opt.emap && opt.emap.uuid, opt.glow, opt.op, opt.side, mode, spec.dark].join('|');
@@ -168,7 +216,7 @@ window.Viewer = function (host, cb) {
       const tile = P.tile, ei = P.env; delete P.tile; delete P.env;
       m = new T.MeshStandardMaterial(P);
       m.userData.tile = tile; // Meter pro Texturkachel → plane() skaliert die UVs weltmaßstäblich
-      if (opt.color && name !== 'carpet' && name !== 'fabric') m.color.set(opt.color);
+      if (opt.color && name !== 'carpet' && name !== 'fabric' && name !== 'tarp') m.color.set(opt.color);
       m.envMapIntensity = ei != null ? ei : 0.6;
       if (opt.emap) {
         m.map = opt.emap; m.color.set('#ffffff'); m.roughnessMap = m.bumpMap = null; m.userData.tile = undefined;
@@ -178,6 +226,7 @@ window.Viewer = function (host, cb) {
         else if (name === 'print') { m.emissive = new T.Color('#ffffff'); m.emissiveMap = opt.emap; m.emissiveIntensity = 0.06; m.envMapIntensity = 0.35; } // hält Markenfarben im Schatten satt
       }
       if (opt.op) { m.transparent = true; m.opacity = opt.op; }
+      if (opt.side) m.side = opt.side;
     }
     mats[key] = m; return m;
   }
@@ -387,7 +436,7 @@ window.Viewer = function (host, cb) {
 
   function clear() {
     S.remove(world);
-    world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
+    world.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); // keep = gecachte Geometrie (Lkw-Foto)
     world = new T.Group(); S.add(world); pick = []; crowd = []; ctl.autoRotate = false;
     S.children.filter(o => o.isLight).forEach(l => { l.shadow?.dispose(); if (l.target) S.remove(l.target); S.remove(l); });
   }
@@ -417,7 +466,7 @@ window.Viewer = function (host, cb) {
   }
 
   let contact;
-  function groundShadow(g,c) {
+  function contactMat() {
     if (!contact) {
       const map = canvasTex('contact',128,128,ctx=>{
         const ramp=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -428,6 +477,10 @@ window.Viewer = function (host, cb) {
       });
       contact=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
     }
+    return contact;
+  }
+  function groundShadow(g,c) {
+    contactMat();
     const shade=plane(g,c.w*1.45+.22,c.d*1.45+.22,contact,0,.009,0,0,-Math.PI/2);
     shade.raycast=()=>{};
   }
@@ -699,11 +752,276 @@ window.Viewer = function (host, cb) {
 
   /* ---------- Lkw ---------- */
   const PH_COL = ['#7a8594', '#2f6fb0', '#5b8def', '#8a4fd1', '#ff4f00', '#e4002b', '#0f8a8a', '#c49a00', '#6b7a3a', '#3a3f47'];
+  /* ---------- Lkw im Foto-Modus: gecachte Geometrien, Fahrzeug + Umgebung einmal je Fahrzeugtyp ---------- */
+  const GEO = {};
+  const geo = (k, make) => { let g = GEO[k]; if (!g) { g = GEO[k] = make(); g.userData.keep = true; } return g; };
+  const bxg = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+  function merge(list) {
+    let nv = 0, ni = 0; for (const q of list) { nv += q.attributes.position.count; ni += q.index ? q.index.count : q.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let v = 0, n = 0;
+    for (const q of list) {
+      const c = q.attributes.position.count; P.set(q.attributes.position.array, v * 3); N.set(q.attributes.normal.array, v * 3); if (q.attributes.uv) U.set(q.attributes.uv.array, v * 2);
+      if (q.index) for (let k = 0; k < q.index.count; k++) I[n++] = q.index.array[k] + v; else for (let k = 0; k < c; k++) I[n++] = v + k;
+      v += c; q.dispose();
+    }
+    const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('uv', new T.BufferAttribute(U, 2)); out.setIndex(new T.BufferAttribute(I, 1)); out.computeBoundingSphere(); return out;
+  }
+  function mk(parent, g, mat, x = 0, y = 0, z = 0, cast = true) { const m = new T.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
+  const fix = m => { m.raycast = () => {}; m.userData.overlay = true; return m; };
+
+  function kindOf(b) {
+    const s = (b.label || '') + ' ' + (b.cat || '');
+    if (/Gitterbox/.test(s)) return 'cage';
+    if (/Palette/.test(s)) return 'pallet';
+    if (/Case|Elektro|Spots/.test(s)) return 'case';
+    if (/Kiste|Wandgestell|Stützenverkleidung|Sockel/.test(s)) return 'crate';
+    if (/Sofa|Sessel|Pflanze|Stuhl|Hocker|Kühlschrank|Kaffeemaschine|Couchtisch/.test(s)) return 'wrap';
+    return 'card';
+  }
+  // ein Packstück mit Material je Art; Wurzel-Mesh trägt userData.box (Picking/Ziehen), Details hängen als Kinder daran
+  function cargoFoto(b, i, hi) {
+    const L = b.l - 0.02, H = b.h - 0.02, W = b.w - 0.02, k = kindOf(b), key = [L.toFixed(2), H.toFixed(2), W.toFixed(2)].join('x');
+    let m;
+    if (k === 'case') {
+      const tint = '#' + new T.Color('#1c1e22').lerp(new T.Color(PH_COL[b.ph] || '#888'), 0.16).getHexString();
+      m = new T.Mesh(geo('cb' + key, () => new T.BoxGeometry(L - 0.01, H - 0.01, W - 0.01)), M('caseBody', { color: tint }));
+      mk(m, geo('ct' + key, () => { const a = [], t = 0.022, c = 0.055, hx = L / 2 - t / 2, hy = H / 2 - t / 2, hz = W / 2 - t / 2;
+        for (const p of [-1, 1]) for (const q of [-1, 1]) { a.push(bxg(L, t, t, 0, p * hy, q * hz), bxg(t, H, t, p * hx, 0, q * hz), bxg(t, t, W, p * hx, q * hy, 0)); for (const r of [-1, 1]) a.push(bxg(c, c, c, p * (L / 2 - c / 2 + 0.004), q * (H / 2 - c / 2 + 0.004), r * (W / 2 - c / 2 + 0.004))); }
+        for (const p of [-1, 1]) { a.push(bxg(0.03, 0.04, Math.min(0.18, W * 0.4), p * (L / 2 + 0.012), H * 0.22, 0)); for (const q of [-1, 1]) a.push(bxg(0.07, 0.05, 0.02, p * L * 0.27, H / 2 - Math.min(0.12, H * 0.2), q * (W / 2 + 0.008))); }
+        return merge(a); }), M('metal'), 0, 0, 0, false);
+    } else if (k === 'crate') {
+      m = new T.Mesh(geo('cr' + key, () => new T.BoxGeometry(L - 0.03, H - 0.03, W - 0.03)), M('crate'));
+      mk(m, geo('cbt' + key, () => { const a = [], s = 0.07;
+        for (const p of [-1, 1]) for (const q of [-1, 1]) a.push(bxg(L, s, s, 0, p * (H / 2 - s / 2), q * (W / 2 - s / 2)), bxg(s, H - 2 * s, s, p * (L / 2 - s / 2), 0, q * (W / 2 - s / 2)), bxg(s, s, W - 2 * s, p * (L / 2 - s / 2), q * (H / 2 - s / 2), 0));
+        if (L > 1) for (const q of [-1, 1]) a.push(bxg(L - 2 * s, s * 0.8, 0.02, 0, 0, q * (W / 2 - 0.006)));
+        return merge(a); }), M('batten'), 0, 0, 0, false);
+    } else if (k === 'pallet' || k === 'cage') {
+      const p = 0.144, cw = k === 'cage';
+      m = new T.Mesh(cw ? geo('cw' + key, () => new T.BoxGeometry(L - 0.03, H - p - 0.02, W - 0.03).translate(0, p / 2, 0)) : geo('pc' + key, () => new T.BoxGeometry(L * 0.94, H - p, W * 0.94).translate(0, p / 2, 0)),
+        cw ? M('cage') : /Podest/.test(b.label || '') ? M('sheet', { color: '#d9d2c4' }) : M('caseBody', { color: '#4a525c' }));
+      if (cw) {
+        mk(m, geo('cf' + key, () => { const a = [], t = 0.04, y0 = -H / 2 + p;
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) { a.push(bxg(t, H - p, t, sx * (L / 2 - t / 2), p / 2, sz * (W / 2 - t / 2)), bxg(0.12, p - 0.02, 0.12, sx * (L / 2 - 0.06), -H / 2 + (p - 0.02) / 2, sz * (W / 2 - 0.06))); }
+          for (const y of [y0, H / 2 - t / 2]) for (const s of [-1, 1]) a.push(bxg(L, t, t, 0, y, s * (W / 2 - t / 2)), bxg(t, t, W, s * (L / 2 - t / 2), y, 0));
+          a.push(bxg(L - 0.02, 0.03, W - 0.02, 0, y0, 0)); return merge(a); }), M('metal', { color: '#a7aeb6' }), 0, 0, 0, true);
+        mk(m, geo('cc' + key, () => { const h1 = (H - p) * 0.5, h2 = (H - p) * 0.35, y0 = -H / 2 + p + 0.02; return merge([bxg(L * 0.42, h1, W * 0.7, -L * 0.2, y0 + h1 / 2, 0), bxg(L * 0.36, h2, W * 0.55, L * 0.22, y0 + h2 / 2, -W * 0.1)]); }), M('accent', { color: '#a3241c' }), 0, 0, 0, false);
+      } else {
+        mk(m, geo('pf' + key, () => new T.BoxGeometry(L * 0.94 + 0.014, H - p + 0.008, W * 0.94 + 0.014).translate(0, p / 2, 0)), M('film'), 0, 0, 0, false);
+        mk(m, geo('pb' + key, () => { const a = [], wi = W * 0.94 + 0.02; for (const x of [-L * 0.25, L * 0.25]) { a.push(bxg(0.02, 0.003, wi, x, H / 2 + 0.006, 0)); for (const s of [-1, 1]) a.push(bxg(0.02, H - p, 0.003, x, p / 2, s * wi / 2)); } return merge(a); }), M('band'), 0, 0, 0, false);
+      }
+      if (!cw) mk(m, geo('pl' + key, () => { const a = [], y = -H / 2, xs = [-L / 2 + 0.05, 0, L / 2 - 0.05], zs = [-W / 2 + 0.05, 0, W / 2 - 0.05];
+        for (const z of zs) a.push(bxg(L, 0.022, 0.1, 0, y + 0.011, z));
+        for (const x of xs) for (const z of zs) a.push(bxg(0.1, 0.078, 0.1, x, y + 0.061, z));
+        for (const x of xs) a.push(bxg(0.1, 0.022, W, x, y + 0.111, 0));
+        for (let n = 0; n < 5; n++) a.push(bxg(L, 0.022, 0.1, 0, y + 0.133, -W / 2 + 0.05 + n * (W - 0.1) / 4));
+        return merge(a); }), M('batten'), 0, 0, 0, true);
+    } else if (k === 'wrap') {
+      m = new T.Mesh(geo('wi' + key, () => new T.BoxGeometry(L * 0.97, H * 0.97, W * 0.97)), M('blanket'));
+      mk(m, geo('wf' + key, () => new T.BoxGeometry(L, H, W)), M('film'), 0, 0, 0, false);
+    } else {
+      m = new T.Mesh(geo('cd' + key, () => new T.BoxGeometry(L, H, W)), M('card', { color: ['#ffffff', '#f2e6d2', '#e7dbc6'][i % 3] }));
+      mk(m, geo('tp' + key, () => merge([bxg(L + 0.004, 0.003, 0.055, 0, H / 2 + 0.0015, 0), bxg(0.003, Math.min(0.16, H * 0.4), 0.055, L / 2 + 0.0015, H / 2 - Math.min(0.08, H * 0.2), 0), bxg(0.003, Math.min(0.16, H * 0.4), 0.055, -L / 2 - 0.0015, H / 2 - Math.min(0.08, H * 0.2), 0)])), M('tape'), 0, 0, 0, false);
+    }
+    // Etiketten (Sichtseite +z und Heckseite +x), Warnaufkleber
+    const lm = fxMat('lbl' + b.ph, () => new T.MeshStandardMaterial({ map: GX.label(b.ph), roughness: 0.55 }));
+    const ly = H > 0.3 ? H / 2 - 0.1 : 0, lz = W / 2 + (k === 'pallet' ? 0.014 : 0.004), lx = L / 2 + (k === 'pallet' ? 0.014 : 0.004);
+    fix(mk(m, geo('lblG', () => new T.PlaneGeometry(0.16, 0.1)), lm, Math.max(0, L / 2 - 0.14), ly, lz, false));
+    const l2 = fix(mk(m, geo('lblG', () => new T.PlaneGeometry(0.16, 0.1)), lm, lx, ly, Math.max(0, W / 2 - 0.14), false)); l2.rotation.y = Math.PI / 2;
+    if ((b.fl || '').includes('f')) fix(mk(m, geo('stkG', () => new T.PlaneGeometry(0.12, 0.12)), fxMat('stkf', () => new T.MeshStandardMaterial({ map: GX.sticker('f'), roughness: 0.5 })), Math.min(0, -L / 2 + 0.12), ly, lz, false));
+    if ((b.fl || '').includes('n')) { const t = fix(mk(m, geo('stkN', () => new T.PlaneGeometry(0.22, 0.22)), fxMat('stkn', () => new T.MeshStandardMaterial({ map: GX.sticker('n'), roughness: 0.5 })), 0, H / 2 + (k === 'pallet' ? 0.012 : 0.005), 0, false)); t.rotation.x = -Math.PI / 2; }
+    // Kontaktschatten
+    const cs = fix(mk(m, geo('unitPlane', () => new T.PlaneGeometry(1, 1)), contactMat(), 0, -H / 2 - 0.006, 0, false)); cs.rotation.x = -Math.PI / 2; cs.scale.set(L * 1.12 + 0.06, W * 1.12 + 0.06, 1); cs.receiveShadow = false;
+    if (hi) {
+      fix(mk(m, geo('hi' + key, () => new T.BoxGeometry(L + 0.04, H + 0.04, W + 0.04)), fxMat('hiMat', () => new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })), 0, 0, 0, false));
+      m.add(new T.LineSegments(new T.EdgesGeometry(geo('hi' + key)), new T.LineBasicMaterial({ color: '#ffffff' })));
+    }
+    return m;
+  }
+  // Spanngurte über jeden Bodenstapel (nur bei vollständig beladenem Fahrzeug)
+  function strapsFoto(g, placed, n, FH, V) {
+    for (let i = 0; i < n; i++) {
+      const b = placed[i]; if (b.y > 0.01) continue;
+      let top = b.h; for (let j = 0; j < n; j++) { const q = placed[j]; if (q.x < b.x + b.l - 0.05 && q.x + q.l > b.x + 0.05 && q.z < b.z + b.w - 0.05 && q.z + q.w > b.z + 0.05) top = Math.max(top, q.y + q.h); }
+      const w = b.w, x = b.x + b.l / 2, z = b.z + w / 2, k = 's' + w.toFixed(2) + 'x' + top.toFixed(2);
+      fix(mk(g, geo(k, () => merge([bxg(0.05, 0.004, w + 0.006, 0, top + 0.002, 0), bxg(0.05, top, 0.004, 0, top / 2, -w / 2 - 0.003), bxg(0.05, top, 0.004, 0, top / 2, w / 2 + 0.003)])), M('strap'), x, FH, z, false));
+      if (z + w / 2 > V.B - 0.6) fix(mk(g, geo('ratchet', () => bxg(0.07, 0.16, 0.05)), M('metal'), x, FH + Math.min(top * 0.55, 1.1), z + w / 2 + 0.03, false));
+    }
+  }
+  // Zwischendeck: Alu-Sperrbalken + Siebdruckplatten
+  function deckFoto(g, deck, FH, V) {
+    const k = 'deck' + deck.x + 'x' + V.B;
+    mk(g, geo(k + 'b', () => { const a = [], n = Math.max(2, Math.round(deck.x / 0.6)); for (let j = 0; j <= n; j++) a.push(bxg(0.06, 0.09, V.B - 0.04, 0.08 + j * (deck.x - 0.16) / n, -0.065, 0)); for (const s of [-1, 1]) a.push(bxg(deck.x, 0.05, 0.04, deck.x / 2, -0.07, s * (V.B / 2 - 0.04))); return merge(a); }), M('metal'), 0, FH + deck.y, V.B / 2, true);
+    mk(g, geo(k + 'p', () => { const a = [], n = 3, pw = (V.B - 0.06) / n; for (let j = 0; j < n; j++) a.push(bxg(deck.x - 0.04, 0.018, pw - 0.015, deck.x / 2, -0.011, -V.B / 2 + 0.03 + pw * (j + 0.5))); return merge(a); }), M('accent', { color: '#5a3b26' }), 0, FH + deck.y, V.B / 2, true);
+  }
+
+  const rigCache = {};
+  function truckRig(V, FH) {
+    const key = [V.id, V.cab, V.L, V.B, V.H].join('|');
+    if (rigCache[key]) return rigCache[key];
+    const g = new T.Group(), L = V.L, B = V.B, H = V.H, cz = B / 2, semi = V.cab === 'semi', van = V.cab === 'van', PI = Math.PI;
+    const B3 = (w, h, d, mat, x, y, z, cast = true) => mk(g, new T.BoxGeometry(w, h, d), mat, x, y, z, cast);
+    const dk = M('dark'), al = M('metal'), gl = M('glassDark'), panel = M('sheet', { color: '#eceef1' });
+    const amber = ledMat('#ffb000'), red = ledMat('#ff2020'), white_ = ledMat('#f3f6ff');
+    // --- Umgebung: Depot-Hof mit Fassade, Toren, Markierungen
+    plane(g, 90, 60, M('concrete'), L / 2, 0, cz, 0, -PI / 2).receiveShadow = true;
+    for (const z of [-0.8, B + 0.8]) plane(g, L + 10, 0.12, M('lineY'), L / 2 + 0.5, 0.003, z, 0, -PI / 2);
+    plane(g, 0.3, B + 1.72, M('lineY', { color: '#e9ecef' }), L + 4.2, 0.003, cz, 0, -PI / 2);
+    const fz = -6.5, fw = L + 26;
+    plane(g, fw, 7.5, M('cladding'), L / 2, 3.75, fz, 0, 0);
+    B3(fw, 0.9, 0.4, M('concrete'), L / 2, 0.45, fz - 0.1, false);
+    B3(fw, 0.25, 0.3, al, L / 2, 7.6, fz + 0.05, false);
+    for (let n = -1; n <= 1; n++) {
+      const x = L / 2 + n * 5.5;
+      B3(3.3, 3.6, 0.12, dk, x, 1.8, fz + 0.06, false);
+      const door = mk(g, geo('door', () => merge([bxg(3.0, 3.4, 0.05, 0, 1.7, 0), ...Array.from({ length: 6 }, (_, j) => bxg(3.0, 0.03, 0.065, 0, 0.57 * (j + 1), 0))])), M('sheet', { color: '#8e98a3' }), x, 0, fz + 0.12, false);
+      for (const s of [-1, 1]) { B3(0.16, 0.45, 0.14, M('rubber'), x + s * 1.2, 1.0, fz + 0.2, false); const bo = mk(g, geo('bollard', () => new T.CylinderGeometry(0.08, 0.08, 1.1, 16).translate(0, 0.55, 0)), M('lineY'), x + s * 1.9, 0, fz + 0.6); bo.castShadow = true; }
+      B3(0.5, 0.12, 0.25, dk, x, 4.4, fz + 0.15, false); fix(mk(g, geo('flood', () => new T.PlaneGeometry(0.44, 0.08)), white_, x, 4.34, fz + 0.28, false)).rotation.x = PI / 2;
+      void door;
+    }
+    // ein paar bereitgestellte Paletten an der Fassade
+    [[L / 2 - 8.2, 1.0], [L / 2 - 6.8, 1.2], [L / 2 + 8.4, 0.9]].forEach(([x, h], j) => { const c = cargoFoto({ l: 1.2, w: 0.8, h, label: 'Palette', ph: j + 1, fl: '' }, j, false); c.position.set(x, h / 2 + 0.01, fz + 1.1); g.add(c); });
+
+    // --- Räder, Kotflügel
+    const wheel = (x, r, w, side) => {
+      const z = side < 0 ? w / 2 + 0.01 : B - w / 2 - 0.01, zf = z + side * (w / 2 + 0.006);
+      mk(g, geo('ty' + r + w, () => new T.CylinderGeometry(r, r, w, 32).rotateX(PI / 2)), M('rubber'), x, r, z);
+      mk(g, geo('rm' + r, () => new T.CylinderGeometry(r * 0.6, r * 0.6, 0.03, 24).rotateX(PI / 2)), M('rim'), x, r, zf, false);
+      mk(g, geo('hb' + r, () => merge([new T.CylinderGeometry(r * 0.2, r * 0.24, 0.06, 14).rotateX(PI / 2), ...Array.from({ length: 8 }, (_, j) => new T.CylinderGeometry(0.014, 0.014, 0.05, 6).rotateX(PI / 2).translate(Math.cos(j * PI / 4) * r * 0.3, Math.sin(j * PI / 4) * r * 0.3, 0))])), dk, x, r, zf + side * 0.02, false);
+    };
+    const wheels = (x, r, w) => { wheel(x, r, w, -1); wheel(x, r, w, 1); };
+    const arch = (x, r, w) => { for (const s of [-1, 1]) { const z = s < 0 ? w / 2 + 0.01 : B - w / 2 - 0.01; mk(g, geo('ar' + r + w, () => new T.CylinderGeometry(r + 0.09, r + 0.09, w + 0.08, 24, 1, true, PI / 2, PI).rotateX(PI / 2)), M('rubber', { side: T.DoubleSide }), x, r, z, true); } };
+
+    // --- Fahrerhaus (Frontlenker) als Baukasten
+    const cab = o => {
+      const { x0, x1, y0, y1 } = o, h = y1 - y0, len = x1 - x0, paint = M('truckPaint', { color: o.col }), wy0 = y0 + h * 0.5, wy1 = y1 - 0.2;
+      B3(len, h, B, paint, (x0 + x1) / 2, y0 + h / 2, cz);
+      B3(len + 0.012, 0.34, B + 0.012, M('truckPaint', { color: '#2b2f35' }), (x0 + x1) / 2, y0 + 0.17, cz);
+      plane(g, B - 0.22, wy1 - wy0, gl, x0 - 0.004, (wy0 + wy1) / 2, cz, -PI / 2);
+      B3(0.2, 0.06, B - 0.08, dk, x0 - 0.09, wy1 + 0.07, cz);
+      B3(0.04, h * 0.28, B * 0.6, dk, x0 - 0.02, y0 + 0.36 + h * 0.14, cz);
+      mk(g, merge(Array.from({ length: 5 }, (_, k) => bxg(0.012, 0.03, B * 0.58, 0, k * (h * 0.28 - 0.08) / 4, 0))), al, x0 - 0.045, y0 + 0.4, cz, false);
+      for (const s of [-1, 1]) {
+        const zs = cz + s * (B / 2 - 0.3);
+        B3(0.05, 0.15, 0.42, gl, x0 - 0.02, y0 + 0.2, zs, false); B3(0.012, 0.09, 0.34, white_, x0 - 0.047, y0 + 0.2, zs, false); B3(0.012, 0.025, 0.36, white_, x0 - 0.047, y0 + 0.3, zs, false);
+        B3(0.012, 0.05, 0.08, amber, x0 - 0.047, y0 + 0.2, cz + s * (B / 2 - 0.07), false);
+        plane(g, len * 0.4, wy1 - wy0 - 0.06, gl, x0 + 0.1 + len * 0.2, (wy0 + wy1) / 2 - 0.02, cz + s * (B / 2 + 0.004), s < 0 ? PI : 0);
+        B3(0.012, h * 0.72, 0.006, dk, x0 + len * 0.56, y0 + h * 0.44, cz + s * (B / 2 + 0.002), false);
+        B3(0.05, 0.04, 0.34, dk, x0 + 0.12, wy1 - 0.12, cz + s * (B / 2 + 0.17), false);
+        B3(0.09, 0.44, 0.2, paint, x0 + 0.08, wy1 - 0.36, cz + s * (B / 2 + 0.36));
+        fix(mk(g, geo('mirr', () => new T.PlaneGeometry(0.16, 0.36)), gl, x0 + 0.128, wy1 - 0.36, cz + s * (B / 2 + 0.36), false)).rotation.y = PI / 2;
+        for (const y of [y0 - 0.22, y0 - 0.48]) B3(0.42, 0.04, 0.22, M('plate'), o.stepX, y, cz + s * (B / 2 - 0.11), false);
+      }
+      B3(0.32, 0.36, B + 0.05, dk, x0 + 0.1, y0 - 0.14, cz);
+      for (let k = -1; k <= 1; k++) B3(0.05, 0.03, 0.1, amber, x0 + 0.1, y1 + 0.015, cz + k * 0.35, false);
+      if (o.spoiler) { // Dachspoiler bis Aufbauhöhe
+        const sh = new T.Shape(); sh.moveTo(x0 + 0.5, y1); sh.lineTo(x1, y1); sh.lineTo(x1, o.spoiler); sh.quadraticCurveTo(x0 + 1.2, o.spoiler - 0.05, x0 + 0.5, y1);
+        const sg = new T.ExtrudeGeometry(sh, { depth: B - 0.1, bevelEnabled: false }); sg.translate(0, 0, cz - (B - 0.1) / 2); mk(g, sg, paint);
+      }
+    };
+    // --- Ladefläche, Heck, Beleuchtung (gemeinsam)
+    const bed = (x0, x1, slab) => {
+      B3(x1 - x0, slab, B, dk, (x0 + x1) / 2, FH - slab / 2 - 0.001, cz);
+      plane(g, x1 - x0 - 0.02, B - 0.02, M('plank'), (x0 + x1) / 2, FH + 0.001, cz, 0, -PI / 2);
+      for (const z of [-0.015, B + 0.015]) B3(x1 - x0, 0.14, 0.03, al, (x0 + x1) / 2, FH - 0.07, z, false);
+      for (let x = 1.0; x < x1 - 0.5; x += 2.5) for (const z of [-0.032, B + 0.032]) B3(0.08, 0.035, 0.01, amber, x, FH - 0.08, z, false);
+    };
+    const rear = (yb) => {
+      B3(0.12, 0.12, B - 0.2, al, L + 0.06, yb, cz);
+      for (const s of [-1, 1]) {
+        const zs = cz + s * (B / 2 - 0.3);
+        B3(0.06, 0.16, 0.46, dk, L + 0.03, FH - 0.2, zs, false); B3(0.012, 0.1, 0.16, red, L + 0.062, FH - 0.2, zs + s * 0.1, false); B3(0.012, 0.1, 0.1, amber, L + 0.062, FH - 0.2, zs - s * 0.05, false); B3(0.012, 0.1, 0.08, white_, L + 0.062, FH - 0.2, zs - s * 0.16, false);
+      }
+    };
+    const doors = (h, mat) => { // Hecktüren um 90° geöffnet
+      for (const z of [-0.03, B + 0.03]) {
+        B3(B / 2 - 0.02, h - 0.04, 0.04, mat, L + B / 4, FH + h / 2, z);
+        for (const dx of [0.25, B / 2 - 0.3]) mk(g, geo('rod' + h, () => new T.CylinderGeometry(0.014, 0.014, h - 0.1, 8)), al, L + dx, FH + h / 2, z + (z < 0 ? -0.035 : 0.035), false);
+      }
+      for (const z of [0.04, B - 0.04]) B3(0.08, h, 0.08, al, L - 0.04, FH + h / 2, z);
+      B3(0.08, 0.14, B, al, L - 0.04, FH + h - 0.07, cz);
+    };
+
+    if (semi) {
+      // Zugmaschine
+      B3(4.8, 0.24, 0.9, dk, -0.7, 0.74, cz);
+      mk(g, geo('fifth', () => new T.CylinderGeometry(0.42, 0.42, 0.07, 24)), M('rubber'), 0.95, 0.9, cz);
+      cab({ x0: -3.2, x1: -0.9, y0: 1.06, y1: 3.75, col: '#ff4f00', spoiler: FH + H - 0.02, stepX: -1.75 });
+      for (const z of [0.32, B - 0.32]) mk(g, geo('tank', () => new T.CylinderGeometry(0.3, 0.3, 1.3, 24).rotateZ(PI / 2)), M('rim'), -0.75, 0.68, z);
+      wheels(-2.6, 0.5, 0.32); arch(-2.6, 0.5, 0.32);
+      wheels(0.95, 0.5, 0.55); arch(0.95, 0.5, 0.55);
+      // Auflieger
+      bed(0, L, 0.16);
+      for (const z of [cz - 0.5, cz + 0.5]) B3(L - 0.6, 0.32, 0.12, dk, L / 2 + 0.25, FH - 0.32, z, false);
+      for (const z of [cz - 0.55, cz + 0.55]) { B3(0.1, FH - 0.5, 0.1, dk, 2.5, (FH - 0.5) / 2 + 0.06, z); B3(0.26, 0.05, 0.26, dk, 2.5, 0.03, z); }
+      for (const z of [-0.035, B + 0.035]) { for (const y of [0.42, 0.68]) B3(L - 7.6, 0.09, 0.03, al, 3.2 + (L - 7.6) / 2, y, z, false); for (let x = 3.3; x < L - 4.3; x += 1.6) B3(0.05, 0.45, 0.04, dk, x, 0.75, z + (z < 0 ? 0.04 : -0.04), false); }
+      for (const x of [L - 3.4, L - 2.1, L - 0.8]) wheels(x, 0.47, 0.4);
+      for (const z of [0.25, B - 0.25]) B3(0.02, 0.45, 0.42, M('rubber'), L - 0.2, 0.36, z, false);
+      rear(0.5);
+      // Curtainsider: Stirnwand, Rungen, Spriegel, Plane (Sichtseite und Schiebedach geöffnet)
+      B3(0.06, H, B, panel, -0.03, FH + H / 2, cz);
+      for (const z of [0.03, B - 0.03]) B3(L, 0.1, 0.06, al, L / 2, FH + H - 0.05, z);
+      const ns = Math.round(L / 1.36);
+      for (let j = 1; j < ns; j++) for (const z of [0.02, B - 0.02]) B3(0.05, H - 0.1, 0.035, al, j * L / ns, FH + (H - 0.1) / 2, z, false);
+      for (let x = 0.6; x < L; x += 1.2) B3(0.04, 0.04, B, al, x, FH + H - 0.02, cz, false);
+      const tarp = M('tarp', { color: '#2f4d6e' });
+      plane(g, L - 0.1, H - 0.12, tarp, L / 2, FH + (H - 0.12) / 2 + 0.02, 0.006).castShadow = true;
+      mk(g, merge(Array.from({ length: Math.floor((L - 0.4) / 0.6) }, (_, j) => bxg(0.035, H * 0.32, 0.006, 0.4 + j * 0.6, FH + H * 0.16 + 0.02, 0))), dk, 0, 0, 0.012, false);
+      for (let k = 0; k < 8; k++) B3(0.07, H - 0.14, 0.05, tarp, 0.12 + k * 0.07, FH + (H - 0.14) / 2 + 0.03, B + 0.035 + (k % 2 ? 0.035 : 0), false);
+      for (let k = 0; k < 6; k++) B3(0.08, 0.05, B, tarp, 0.12 + k * 0.08, FH + H + 0.03 + (k % 2) * 0.03, cz, false);
+      doors(H, panel);
+    } else if (!van) {
+      // Motorwagen mit Kofferaufbau + Ladebordwand
+      B3(L + 2.0, 0.22, 0.85, dk, (L - 2.2) / 2, 0.82, cz);
+      cab({ x0: -2.3, x1: -0.25, y0: 0.98, y1: 3.2, col: '#ff4f00', stepX: -0.75 });
+      B3(0.06, 0.5, B - 0.2, dk, -0.22, 0.75, cz, false);
+      wheels(-1.55, 0.46, 0.32); arch(-1.55, 0.46, 0.32);
+      wheels(L - 1.5, 0.46, 0.55); arch(L - 1.5, 0.46, 0.55);
+      mk(g, geo('tankS', () => new T.CylinderGeometry(0.24, 0.24, 0.9, 20).rotateZ(PI / 2)), M('rim'), 0.6, 0.62, 0.3);
+      bed(0, L, 0.14);
+      for (const z of [-0.035, B + 0.035]) for (const y of [0.45, 0.68]) B3(Math.max(0.5, L - 3.6), 0.09, 0.03, al, 0.5 + Math.max(0.5, L - 3.6) / 2, y, z, false);
+      rear(0.55);
+      B3(L, H, 0.05, panel, L / 2, FH + H / 2, -0.025);
+      B3(0.06, H, B, panel, -0.03, FH + H / 2, cz);
+      for (const z of [0.0, B]) { B3(L, 0.09, 0.07, al, L / 2, FH + H, z); }
+      B3(0.07, 0.09, B, al, 0, FH + H, cz);
+      B3(L, 0.3, 0.012, M('truckPaint', { color: '#ff4f00' }), L / 2, FH + H - 0.3, 0.005, false);
+      doors(H, panel);
+      // Ladebordwand abgesenkt
+      mk(g, geo('lift' + B, () => new T.BoxGeometry(1.6, 0.06, B - 0.1)), M('plate'), L + 0.86, 0.03, cz);
+      for (const z of [0.25, B - 0.25]) { const a = B3(1.08, 0.08, 0.08, dk, L + 0.3, 0.55, z); a.rotation.z = -1.08; }
+    } else {
+      // Transporter: Seitenprofil extrudiert (Motorhaube, schräge Frontscheibe)
+      const top = FH + H, sh = new T.Shape();
+      sh.moveTo(-1.98, 0.72); sh.lineTo(-1.98, 1.02); sh.quadraticCurveTo(-1.96, 1.16, -1.82, 1.18); sh.lineTo(-1.3, 1.28); sh.lineTo(-0.82, top - 0.12); sh.quadraticCurveTo(-0.72, top, -0.55, top); sh.lineTo(0, top); sh.lineTo(0, 0.72); sh.closePath();
+      const vg = new T.ExtrudeGeometry(sh, { depth: B, bevelEnabled: false }); mk(g, vg, M('truckPaint', { color: '#eef0f2' }));
+      const a = new T.Vector3(-1.3, 1.28, 0), b2 = new T.Vector3(-0.82, top - 0.12, 0), c = a.clone().add(b2).multiplyScalar(0.5), d = b2.clone().sub(a), n = new T.Vector3(-d.y, d.x, 0).normalize();
+      const ws = mk(g, new T.PlaneGeometry(B - 0.24, d.length() * 0.92), gl, c.x + n.x * 0.006, c.y + n.y * 0.006, cz, false); ws.lookAt(c.x + n.x, c.y + n.y, cz);
+      for (const s of [-1, 1]) {
+        plane(g, 0.55, 0.55, gl, -0.5, top - 0.62, cz + s * (B / 2 + 0.004), s < 0 ? PI : 0);
+        B3(0.012, 0.09, 0.3, white_, -1.99, 0.98, cz + s * (B / 2 - 0.27), false);
+        B3(0.07, 0.26, 0.16, M('truckPaint', { color: '#eef0f2' }), -1.05, 1.55, cz + s * (B / 2 + 0.12));
+      }
+      B3(0.06, 0.16, B * 0.5, dk, -2.0, 0.92, cz, false);
+      B3(0.26, 0.3, B + 0.04, dk, -1.92, 0.6, cz);
+      for (const z of [-0.01, B + 0.01]) B3(L - 0.3, 0.2, 0.02, dk, (L - 2.3) / 2, 0.55, z, false);
+      wheels(-1.45, 0.34, 0.24); wheels(L - 0.9, 0.34, 0.26);
+      bed(0, L, 0.14);
+      rear(0.42);
+      B3(L, H, 0.04, M('truckPaint', { color: '#eef0f2' }), L / 2, FH + H / 2, -0.02);
+      for (const z of [0.0, B]) B3(L, 0.06, 0.06, M('truckPaint', { color: '#eef0f2' }), L / 2, top - 0.03, z);
+      doors(H, M('truckPaint', { color: '#eef0f2' }));
+    }
+    g.traverse(o => { if (o.geometry) o.geometry.userData.keep = true; });
+    return rigCache[key] = g;
+  }
+
   function buildTruck(sp) {
     const { V, placed, upto, deck } = sp.load; const foto = mode === 'foto';
     lights(foto, { cx: V.L / 2, cz: V.B / 2, r: V.L + 4 });
     const g = world, FH = V.cab === 'van' ? 0.55 : 1.15;
-    plane(g, 80, 60, foto ? M('concrete') : M('floor', { color: spec.dark ? '#24272c' : '#eceef0' }), V.L / 2, 0, V.B / 2, 0, -Math.PI / 2);
+    if (foto) { g.add(truckRig(V, FH)); if (deck) deckFoto(g, deck, FH, V); } // Foto: detailliertes Fahrzeug + Depot (gecacht)
+    else {
+    plane(g, 80, 60, M('floor', { color: spec.dark ? '#24272c' : '#eceef0' }), V.L / 2, 0, V.B / 2, 0, -Math.PI / 2);
     // Fahrgestell, Kabine, Räder
     const body = M('accent', { color: '#e8eaed' });
     box(g, V.L + 0.3, 0.25, V.B * 0.7, M('dark'), V.L / 2, FH - 0.2, V.B / 2);
@@ -724,23 +1042,29 @@ window.Viewer = function (host, cb) {
     const sl = new T.LineSegments(new T.EdgesGeometry(shell.geometry), new T.LineBasicMaterial({ color: spec.dark ? '#c8d0da' : '#3a3f47' })); sl.position.copy(shell.position); g.add(sl);
     box(g, 0.05, V.H, V.B, body, -0.03, FH + V.H / 2, V.B / 2, { edge: false });
     if (deck) box(g, deck.x, 0.04, V.B, M('metal', { color: '#9aa1a9' }), deck.x / 2, FH + deck.y - 0.02, V.B / 2);
+    }
     for (let x = 1; x < V.L; x += 1) { const t = label(x + ' m', { bg: 'rgba(0,0,0,0)', fg: spec.dark ? '#c8d0da' : '#5d6670', size: 0.2 }); t.position.set(x, FH + 0.02, V.B + 0.35); g.add(t); }
     // Packstücke
     placed.forEach((b, i) => {
       if (i >= upto) return;
-      const col = PH_COL[b.ph] || '#888';
-      const m = new T.Mesh(new T.BoxGeometry(b.l - 0.02, b.h - 0.02, b.w - 0.02), foto ? new T.MeshStandardMaterial({ color: col, roughness: 0.7 }) : new T.MeshLambertMaterial({ color: col }));
       const px = b.x + b.l / 2, py = FH + b.y + b.h / 2, pz = b.z + b.w / 2;
+      let m;
+      if (foto) { m = cargoFoto(b, i, i === sp.hi); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; }
+      else {
+      const col = PH_COL[b.ph] || '#888';
+      m = new T.Mesh(new T.BoxGeometry(b.l - 0.02, b.h - 0.02, b.w - 0.02), foto ? new T.MeshStandardMaterial({ color: col, roughness: 0.7 }) : new T.MeshLambertMaterial({ color: col }));
       m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true;
       m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({ color: i === sp.hi ? '#ffffff' : '#141517', transparent: true, opacity: i === sp.hi ? 1 : 0.6 })));
       if (b.fl.includes('n') || b.fl.includes('f')) { const t = new T.Mesh(new T.PlaneGeometry(b.l * 0.6, b.w * 0.6), new T.MeshBasicMaterial({ color: '#e4002b', transparent: true, opacity: 0.5 })); t.rotation.x = -Math.PI / 2; t.position.y = b.h / 2 + 0.001; m.add(t); }
       if (i === sp.hi) { m.material = m.material.clone(); m.material.emissive = new T.Color('#ffffff'); m.material.emissiveIntensity = 0.25; }
+      }
       m.userData.box = i; g.add(m); pick.push(m);
       if (i === upto - 1 && sp.animateLast) {
         m.position.x = V.L + 2.5; m.position.y = py + 0.6;
         anims.push({ t0: performance.now(), dur: 520, fn: k => { const e = easeOut(k); m.position.x = V.L + 2.5 + (px - V.L - 2.5) * e; m.position.y = py + 0.6 * (1 - e); } });
       }
     });
+    if (foto && placed.length && upto >= placed.length) strapsFoto(g, placed, placed.length, FH, V);
     if (sp.cog) {
       const cg = new T.Mesh(new T.SphereGeometry(0.13, 20, 14), new T.MeshBasicMaterial({ color: '#e4002b' }));
       cg.position.set(sp.cog.x, FH + 0.05, sp.cog.z); g.add(cg);
@@ -938,6 +1262,7 @@ window.Viewer = function (host, cb) {
       return url;
     },
     replay() { crowdT0 = performance.now(); dirty = true; },
+    spin(on = true, speed = 0.7) { ctl.autoRotate = !!on; ctl.autoRotateSpeed = speed; dirty = true; },
     camState() { return { p: cam.position.toArray(), t: ctl.target.toArray() }; },
     resetBrand() { Object.keys(texCache).filter(k => k.startsWith('brand')).forEach(k => { texCache[k].dispose(); delete texCache[k]; }); },
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches

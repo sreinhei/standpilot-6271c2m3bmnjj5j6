@@ -479,3 +479,4 @@ svg.noModel{display:block;width:100%;height:100%}
 .ptable tbody tr{cursor:pointer}
 .ptable tbody tr:hover,.ptable tbody tr:focus-visible{background:var(--sunk)}
 .ptable td:first-child{white-space:nowrap}
+body:has(#gdraw.open) aside.bot{z-index:75;right:calc(min(410px,100vw) + 14px)}

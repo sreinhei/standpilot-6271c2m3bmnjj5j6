@@ -190,7 +190,7 @@ Dr. Petra Halbach
 Leitung Marketing, Kessler Antriebstechnik GmbH, Nürnberg`;
 
 const EXTRACT = [
-  ['Kunde','Kessler Antriebstechnik GmbH, Heilbronn',0.99,'Kessler Antriebstechnik GmbH, Heilbronn'],
+  ['Kunde','Kessler Antriebstechnik GmbH, Nürnberg',0.99,'Kessler Antriebstechnik GmbH, Nürnberg'],
   ['Ansprechpartnerin','Dr. Petra Halbach, Leitung Marketing',0.98,'Dr. Petra Halbach'],
   ['Messe','MOTION.TEC 2027, Nürnberg',0.97,'MOTION.TEC'],
   ['Laufzeit','07.–09.09.2027',0.95,'7. bis 9. September 2027'],

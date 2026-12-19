@@ -18,7 +18,7 @@ D.COMP = {
              store:'Mietpartner', trans:'Platte in Decke, Hocker gestapelt', ins:'Mietware über Vermieter' },
   display: { frag:5, value:3900, fire:'Elektronik, CE, DGUV V3', aufMin:45, abbMin:25, crew:2, tools:'Medienplayer-Konfiguration, HDMI-Tester', loc:'Mietpool AV-Partner', uses:22, cond:'Mietware', co2:260,
              store:'Trocken, 10–30 °C, im Flightcase', trans:'Flightcase nur aufrecht, Displayfläche nicht belasten, nicht kippen', ins:'Elektronik (Mietware)' },
-  exponat: { frag:4, value:68000, fire:'nicht brennbar (Stahl), Acrylhaube B1', aufMin:90, abbMin:60, crew:3, tools:'Stapler (Messe-Spediteur), Hubwagen, Ölwanne, Schutzhaube', loc:'beim Kunden (Heilbronn)', uses:1, cond:'Neuteil Kunde', co2:0,
+  exponat: { frag:4, value:68000, fire:'nicht brennbar (Stahl), Acrylhaube B1', aufMin:90, abbMin:60, crew:3, tools:'Stapler (Messe-Spediteur), Hubwagen, Ölwanne, Schutzhaube', loc:'beim Kunden (Nürnberg)', uses:1, cond:'Neuteil Kunde', co2:0,
              store:'Beim Kunden', trans:'Auf Palette verschraubt, Schwerpunkt markiert, 4 Gurte, Antirutschmatten, nicht überbauen', ins:'Kundeneigentum, Transportversicherung Wert 68.000 €' },
   pflanze: { frag:4, value:380, fire:'Naturpflanze, Kübel B1', aufMin:10, abbMin:10, crew:1, tools:'Gießkanne, Folie', loc:'Mietpool Florist', uses:12, cond:'Mietware, lebend', co2:15,
              store:'Hell, frostfrei, gießen alle 3 Tage', trans:'Stehend, Krone mit Netz gebunden, nichts darauf, nicht unter 5 °C', ins:'Mietware' },
