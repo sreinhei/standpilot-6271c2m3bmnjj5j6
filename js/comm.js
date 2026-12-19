@@ -40,11 +40,11 @@ function team(p) {
     { role: 'Logistik & Disposition', name: pick(POOL.log, p) },
     { role: 'Abrechnung', name: POOL.fin[0] }
   ];
-  const kunde = [
-    k[0] && { role: 'Entscheidung · ' + (k[0].role || 'Ansprechpartner'), name: k[0].name, mail: k[0].email, tel: k[0].phone },
-    { role: 'Fachkontakt Exponat', name: k[1]?.name || ['Jana Pohl', 'Stefan Ludwig', 'Mira Schulz'][p.id.length % 3], mail: k[1]?.email || 'technik@' + dom },
-    { role: 'Rechnungsempfang', name: 'Buchhaltung', mail: c?.email || 'rechnung@' + dom }
-  ].filter(Boolean);
+  const PR = A.crm?.PROLES || [], rank = r => { const i = PR.indexOf(r || 'Ansprechpartner'); return i < 0 ? 99 : i; };
+  const kunde = k.filter(x => x.name && (!(x.zust || []).length || x.zust.includes(p.id)))
+    .sort((a, b) => rank(a.prole) - rank(b.prole))
+    .map(x => ({ role: (x.prole || 'Ansprechpartner') + (x.role ? ' · ' + x.role : ''), name: x.name, mail: x.email, tel: x.phone, only: (x.zust || []).length > 0 }));
+  if (!kunde.length) kunde.push({ role: 'Ansprechpartner', name: 'noch nicht hinterlegt', mail: c?.email || '' });
   return { intern, kunde, c };
 }
 
@@ -65,6 +65,12 @@ function events(p) {
     [{ t: 'Entscheidung', x: 'Offene Seite zum Hauptgang, Pylon an der Ecke', who: des }, { t: 'Zusage', x: 'Zwei Varianten (mit/ohne Podest) vorlegen', who: des }, { t: 'Offen', x: 'Starkstrom 16 A CEE beim Veranstalter bestellen', who: pl }]);
   E('anmeldung', 2, 'Telefonat', 'Rückfrage Standanmeldung', [pl, kd], 'Standnummer und Hallenplan bestätigt, Anmeldung läuft über den Kunden.', `Telefonnotiz ${pl}: ${kd} hat die Anmeldung beim Veranstalter abgeschickt. Hallenplan kommt per Mail.`, [{ t: 'Zusage', x: 'Kunde schickt Hallenplan als IFC', who: kd }]);
   E('konzept', 5, 'E-Mail', 'Angebot und Konzept versendet', [pl, kd], 'Angebot mit 3D-Konzept als PDF und XRechnung-fähiger Kalkulation versendet.', `Hallo ${kd.split(' ')[0]},\n\nanbei unser Angebot und das Konzept für die ${f.name}. Die Positionen sind direkt aus dem 3D-Modell kalkuliert.\n\nBeste Grüße\n${pl}`);
+  E('grob', 3, 'Aufzeichnung', 'Abstimmung 3D-Grobplan (Teams, 35 min)', [kd, kf, pl, des].filter(Boolean), 'Grobplan am 3D-Modell durchgesprochen: Theke näher an den Gang, Lounge bleibt. Transkript automatisch zusammengefasst.',
+    `[00:03:40] ${des}: Hier sehen Sie den Stand im 3D-Modell, die Theke steht an der Gangseite.\n[00:11:05] ${kd}: Die Theke darf gern noch etwas näher an den Gang.\n[00:19:30] ${kf || kd}: Die finalen Maße vom ${ex.includes('Getriebemotor') ? 'KX-400' : 'Exponat'} schicke ich Ihnen bis Ende der Woche.\n[00:27:15] ${pl}: Dann kommen die fotorealistischen Ansichten in der Woche danach.`,
+    [{ t: 'Zusage', x: 'Fotorealistische Ansichten aus Besuchersicht nachliefern', who: des }, { t: 'Offen', x: 'Finale Exponat-Maße bestätigen', who: kf || kd }, { t: 'Offen', x: 'CD-Manual in aktueller Version nachreichen', who: kd }]);
+  E('foto', 2, 'E-Mail', 'Fotorealistische Ansichten versendet', [des, kd], 'Vier Ansichten aus Besuchersicht versendet, Rückmeldung zu Bodenfarbe und Grafik erbeten.',
+    `Hallo ${kd.split(' ')[0]},\n\nanbei die fotorealistischen Ansichten Ihres Stands, auch aus Sicht eines Besuchers im Hauptgang. Für die Grafik brauchen wir bis Ende des Monats Ihre Rückmeldung zur Bodenfarbe und die Logos in Druckqualität.\n\nViele Grüße\n${des}`,
+    [{ t: 'Offen', x: 'Rückmeldung zur Bodenfarbe', who: kd }, { t: 'Offen', x: 'Logos in Druckqualität liefern', who: kd }]);
   E('praesentation', 1, 'Aufzeichnung', 'Konzeptpräsentation beim Kunden (62 min)', [kd, kf, pl, des].filter(Boolean), 'Variante „Kompakt“ favorisiert, Wunsch nach hellerem Boden und größerer LED-Wand.',
     `[00:05:00] ${des}: Wir zeigen drei Varianten, alle mit Aufbau in zwei Tagen.\n[00:18:22] ${kd}: Die kompakte Variante gefällt uns am besten.\n[00:26:10] ${kd}: Der Boden ist uns zu dunkel, lieber hell.\n[00:41:35] ${kf || kd}: Kann die LED-Wand größer werden? Unser Video ist 16:9.\n[00:55:02] ${pl}: Wir rechnen das nach und schicken bis Freitag ein Update.`,
     [{ t: 'Entscheidung', x: 'Variante „Kompakt“ wird weiterverfolgt', who: kd }, { t: 'Zusage', x: 'Update mit hellem Boden und größerer LED-Wand bis Freitag', who: pl }]);
@@ -97,9 +103,9 @@ function view() {
   const p = A.drawerProject?.() || null, sel = '';
   if (!p) return `<p class="gdEmpty">Wählen Sie oben ein Projekt, um Team, offene Punkte und Kommunikation zu sehen.</p>`;
   const T = team(p), P = points(p).filter(x => x.t !== 'Entscheidung' && !x.done);
-  const person = m => `<li><small>${esc(m.role)}</small><span>${esc(m.name)}</span>${m.mail ? `<a href="mailto:${esc(m.mail)}" title="${esc(m.mail)}">${TY['E-Mail']}</a>` : ''}${m.tel ? `<a href="tel:${esc(m.tel.replace(/\s/g, ''))}" title="${esc(m.tel)}">${TY.Telefonat}</a>` : ''}</li>`;
+  const person = m => `<li><small>${esc(m.role)}${m.only ? ' · <b class="cmOnly">nur dieses Projekt</b>' : ''}</small><span>${esc(m.name)}</span>${m.mail ? `<a href="mailto:${esc(m.mail)}" title="${esc(m.mail)}">${TY['E-Mail']}</a>` : ''}${m.tel ? `<a href="tel:${esc(m.tel.replace(/\s/g, ''))}" title="${esc(m.tel)}">${TY.Telefonat}</a>` : ''}</li>`;
   return sel + `
-  <div class="cmTeam"><div><h4>Projektteam</h4><ul>${T.intern.map(person).join('')}</ul></div><div><h4>Beim Kunden</h4><ul>${T.kunde.map(person).join('')}</ul></div></div>
+  <div class="cmTeam"><div><h4>Projektteam</h4><ul>${T.intern.map(person).join('')}</ul></div><div><h4>Beim Kunden</h4><ul>${T.kunde.map(person).join('')}</ul>${T.c ? `<button class="btn sm cmEdit" data-gact="crmCust" data-id="${esc(T.c.id)}">In der Kundenakte pflegen</button>` : ''}</div></div>
   <h4>Offene Zusagen und Punkte</h4>${P.length ? `<ul class="cmOpen">${P.map(x => `<li><label><input type="checkbox" data-cmdone="${esc(x.k)}"><span class="cmT ${x.t}">${x.t}</span>${esc(x.x)}</label><small>${esc(x.who)} · aus „${esc(x.src)}“ · ${fdt(x.d)}</small></li>`).join('')}</ul>` : '<p class="gdSmall">Nichts offen.</p>'}
   <h4 class="cmH">Kommunikation <span class="cmBrain">Brain · Beispieldaten</span></h4>
   <div class="cmTools"><div class="cmChips">${['Alle', 'E-Mail', 'Telefonat', 'Termin', 'Aufzeichnung'].map(t => `<button data-cmf="${t}" class="${filt === t ? 'on' : ''}">${t}</button>`).join('')}</div>

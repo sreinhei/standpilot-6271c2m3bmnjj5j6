@@ -39,3 +39,5 @@
 .cmAsk{display:flex;flex-direction:column;gap:4px}
 .cmAsk button{text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer}
 .cmAsk button:hover{border-color:var(--acc);border-style:solid}
+.cmOnly{font-weight:600;color:var(--acc)}
+.cmEdit{margin-top:6px}

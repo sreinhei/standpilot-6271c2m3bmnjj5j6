@@ -50,3 +50,7 @@
 .crmBox .crmLinks{margin:6px 0 10px}
 .linkish{background:none;border:0;padding:0;font:inherit;color:var(--acc-ink);text-decoration:underline;cursor:pointer}
 @media(max-width:900px){.crm{grid-template-columns:1fr}.crmList{position:static;max-height:46dvh}.crmTl li{grid-template-columns:1fr;gap:0}.crmAct{grid-template-columns:1fr}}
+.crmContacts td.czust{white-space:nowrap}
+.crmContacts td.czust label{display:inline-flex;align-items:center;gap:4px;margin-right:8px;font-size:12px}
+.crmContacts td.czust small{display:block;color:var(--mute);font-size:11px}
+.crmContacts select{min-width:150px}

@@ -34,6 +34,10 @@ const CUST = {
   'PACK&GO': ['Kartonweg 2', '40549', 'Düsseldorf', 'DE263018475', 'Nina Sommer', 'Einkauf Marketing', '+49 211 33970-8', 'packandgo.example', 'Lead', 'Verpackung', 14, 0]
 };
 const STAGES = ['Lead', 'Interessent', 'Kunde', 'Stammkunde'];
+/* Rolle eines Ansprechpartners in Projekten; zust = [] heißt: zuständig für alle Projekte des Kunden */
+const PROLES = ['Entscheidung', 'Fachkontakt Exponat', 'Marketing & Grafik', 'Einkauf', 'Rechnungsempfang', 'Vor Ort am Stand', 'Ansprechpartner'];
+const FACH = ['Jana Pohl', 'Stefan Ludwig', 'Mira Schulz', 'Daniel Krämer', 'Ines Hartwig', 'Ole Brandes', 'Paula Reinhold', 'Timo Gerlach', 'Leonie Vogt', 'Markus Albers'];
+const mailOf = (n, dom) => n.replace(/^Dr\. /, '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/ /g, '.') + '@' + dom;
 const ACT_TYPES = ['Anruf', 'E-Mail', 'Termin', 'Notiz'];
 const UNITS = Object.keys(ER.UNITS);
 const OFFER_ST = { entwurf: ['Entwurf', ''], versendet: ['Versendet', 'warn'], angenommen: ['Angenommen', 'ok'], abgelehnt: ['Abgelehnt', 'bad'], abgelaufen: ['Abgelaufen', 'bad'] };
@@ -93,13 +97,15 @@ function projectPos(p) {
 
 /* ---------------- Beispieldaten ---------------- */
 function seed() {
-  db = { v: 2, company: clone(COMPANY), customers: [], offers: [], invoices: [], seq: {}, pmap: {} };
+  db = { v: 3, company: clone(COMPANY), customers: [], offers: [], invoices: [], seq: {}, pmap: {} };
   D.PROJECTS.forEach(p => {
     const s = CUST[p.brand.name] || [], dom = s[7] || 'kunde.example';
     const c = db.customers.find(c => c.name === p.customer) || newCustomer(p.customer, {
       street: s[0] || '', zip: s[1] || '', city: s[2] || '', vatId: s[3] || '', email: 'rechnung@' + dom, stage: s[8] || 'Lead', segment: s[9] || '', terms: s[10] || 14, payDays: s[11] || 0,
-      contacts: s[4] ? [{ name: s[4], role: s[5], email: s[4].replace(/^Dr\. /, '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ /g, '.') + '@' + dom, phone: s[6] }] : []
+      contacts: s[4] ? [{ name: s[4], role: s[5], email: mailOf(s[4], dom), phone: s[6], prole: 'Entscheidung', zust: [] },
+        { name: 'Buchhaltung', role: 'Kreditorenbuchhaltung', email: 'rechnung@' + dom, phone: '', prole: 'Rechnungsempfang', zust: [] }] : []
     });
+    if (s[4]) { const n = FACH[db.customers.indexOf(c) % FACH.length]; c.contacts.splice(1, 0, { name: n, role: 'Produktmanagement', email: mailOf(n, dom), phone: (s[6] || '').replace(/-\d+$/, '-' + (40 + db.customers.indexOf(c))), prole: 'Fachkontakt Exponat', zust: [p.id] }); }
     db.pmap[p.id] = c.id;
   });
   const offers = [], invoices = [];
@@ -191,7 +197,7 @@ function addPay(i, d, a, note, t = clock()) {
   log(i, `Zahlungseingang ${eur2(a)} (${note})` + (rest <= 0.005 ? ' – Rechnung vollständig bezahlt' : ` – offen ${eur2(rest)}`), d, t);
 }
 try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-if (!db || db.v !== 2) seed();   // v2: MOTION.TEC im September, Kessler/Hollmann weiter im Ablauf
+if (!db || db.v !== 3) seed();   // v3: Ansprechpartner mit Rolle und Projektzuständigkeit
 const tag = ([t, c]) => `<span class="tag ${c}">${esc(t)}</span>`;
 
 /* ---------------- Ansichtszustand ---------------- */
@@ -261,7 +267,11 @@ function custDetail(c) {
   <h3>Stammdaten</h3><div class="crmForm">${field('Firmenname', cf('name'), c.name)}${select('Stufe', cf('stage'), c.stage, STAGES)}${field('Branche', cf('segment'), c.segment)}
   ${field('Straße und Hausnummer', cf('street'), c.street)}${field('PLZ', cf('zip'), c.zip)}${field('Ort', cf('city'), c.city)}${field('Land (ISO)', cf('country'), c.country, 'text', 'maxlength="2"')}
   ${field('USt-IdNr.', cf('vatId'), c.vatId)}${field('Rechnungs-E-Mail (E-Rechnung)', cf('email'), c.email, 'email')}${field('Käuferreferenz / Leitweg-ID', cf('buyerRef'), c.buyerRef)}${field('Zahlungsziel (Tage)', cf('terms'), c.terms, 'number', 'min="0" max="120"')}</div>
-  <h3>Ansprechpartner</h3><div class="scroll"><table class="crmPos edit"><thead><tr><th>Name</th><th>Funktion</th><th>E-Mail</th><th>Telefon</th><th></th></tr></thead><tbody>${c.contacts.map((k, n) => `<tr>${['name', 'role', 'email', 'phone'].map(f => `<td><input data-cf="${cf('contacts.' + n + '.' + f)}" value="${esc(k[f] || '')}" aria-label="${f}"></td>`).join('')}<td><button class="btn sm" data-act="crmContactDel" data-id="${esc(c.id)}" data-i="${n}" aria-label="Kontakt entfernen">×</button></td></tr>`).join('') || '<tr><td colspan="5" class="note">Noch kein Ansprechpartner</td></tr>'}</tbody></table></div>
+  <h3>Ansprechpartner</h3><p class="note tip">Rolle und Zuständigkeit bestimmen, wer im Projektteam, im Kundenportal und beim Assistenten als Kontakt erscheint. Ohne Häkchen gilt ein Kontakt für alle Projekte dieses Kunden.</p>
+  <div class="scroll"><table class="crmPos edit crmContacts"><thead><tr><th>Name</th><th>Funktion</th><th>Rolle im Projekt</th><th>Zuständig für</th><th>E-Mail</th><th>Telefon</th><th></th></tr></thead><tbody>${c.contacts.map((k, n) => `<tr>${['name', 'role'].map(f => `<td><input data-cf="${cf('contacts.' + n + '.' + f)}" value="${esc(k[f] || '')}" aria-label="${f}"></td>`).join('')}
+  <td><select data-cf="${cf('contacts.' + n + '.prole')}" aria-label="Rolle im Projekt">${PROLES.map(r => `<option ${r === (k.prole || 'Ansprechpartner') ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+  <td class="czust">${prj.length ? prj.map(p => `<label title="${esc(A.fairOf(p).name)}"><input type="checkbox" data-czust="${esc(c.id)}|${n}|${esc(p.id)}" ${(k.zust || []).includes(p.id) ? 'checked' : ''}>${esc(p.id)}</label>`).join('') : ''}<small>${(k.zust || []).length ? 'nur diese Projekte' : 'alle Projekte'}</small></td>
+  ${['email', 'phone'].map(f => `<td><input data-cf="${cf('contacts.' + n + '.' + f)}" value="${esc(k[f] || '')}" aria-label="${f}"></td>`).join('')}<td><button class="btn sm" data-act="crmContactDel" data-id="${esc(c.id)}" data-i="${n}" aria-label="Kontakt entfernen">×</button></td></tr>`).join('') || '<tr><td colspan="7" class="note">Noch kein Ansprechpartner</td></tr>'}</tbody></table></div>
   <div class="row"><button class="btn sm" data-act="crmContactAdd" data-id="${esc(c.id)}">+ Ansprechpartner</button></div>
   ${A.custMedia ? A.custMedia(c) : ''}
   <h3>Projekte, Angebote und Rechnungen</h3>
@@ -474,7 +484,14 @@ act('crmInv', b => show('inv', b.dataset.id, 'rechnungen'));
 act('crmFilt', b => { filt[b.dataset.k] = b.dataset.s; A.renderPanel(); });
 act('crmOpenProject', b => A.openProject(b.dataset.pid, 'prozess'));
 act('crmNewCust', () => { const c = newCustomer('Neuer Kunde'); c.acts.push({ d: TODAY, t: clock(), type: 'Notiz', text: 'Kunde angelegt' }); save(); filt.stage = ''; filt.q = ''; show('cust', c.id, 'kunden'); setTimeout(() => $(`[data-cf="cust:${c.id}:name"]`)?.select(), 50); });
-act('crmContactAdd', b => { cust(b.dataset.id).contacts.push({ name: '', role: '', email: '', phone: '' }); save(); A.renderPanel(); });
+act('crmContactAdd', b => { cust(b.dataset.id).contacts.push({ name: '', role: '', email: '', phone: '', prole: 'Ansprechpartner', zust: [] }); save(); A.renderPanel(); });
+document.addEventListener('change', e => {
+  const t = e.target.closest?.('[data-czust]'); if (!t) return;
+  const [cid, n, pid] = t.dataset.czust.split('|'), k = cust(cid)?.contacts[+n]; if (!k) return;
+  const z = new Set(k.zust || []); if (t.checked) z.add(pid); else z.delete(pid); k.zust = [...z];
+  save(); A.renderPanel(); A.drawerPaint?.(true);
+  A.toast(`${esc(k.name || 'Kontakt')}: zuständig für ${k.zust.length ? k.zust.join(', ') : 'alle Projekte'}`);
+});
 act('crmContactDel', b => { cust(b.dataset.id).contacts.splice(+b.dataset.i, 1); save(); A.renderPanel(); });
 act('crmActAdd', b => {
   const t = $('[data-crmact=text]'), ty = $('[data-crmact=type]');
@@ -601,5 +618,5 @@ document.addEventListener('input', e => { if (e.target.dataset?.cf) setField(e.t
 document.addEventListener('change', e => { if (e.target.dataset?.cf) setField(e.target, true); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-crmact=text]')) $('[data-act=crmActAdd]')?.click(); });
 let qT = 0;
-A.crm = { get db() { return db; }, seed, toDoc, xmlOf, invState, openOf, save, rerender };
+A.crm = { PROLES, get db() { return db; }, seed, toDoc, xmlOf, invState, openOf, save, rerender };
 });

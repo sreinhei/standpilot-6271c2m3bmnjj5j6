@@ -152,6 +152,7 @@ function ensureBtn() {
 /* ---------- Benachrichtigung ---------- */
 function notify() {
   const p = cur(); if (!p) return;
+  if (document.querySelector('#tour:not([hidden])')) return;   // nicht mitten in die geführte Tour
   seen.add(p.id);
   const m = mail(p);
   let n = $('#ibxNote');

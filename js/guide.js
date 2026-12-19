@@ -92,11 +92,11 @@ new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFr
 /* ---------- Schublade ---------- */
 const TABS = [['hilfe', 'Hilfe'], ['prozess', 'Prozess'], ['kontext', 'Kontext'], ['notizen', 'Notizen'], ['verlauf', 'Verlauf']];
 (A.drawerTabs || []).forEach(t => TABS.splice(t.at ?? TABS.length, 0, [t.k, t.t]));
-$('#cmdkBtn').insertAdjacentHTML('afterend', `<button class="drawBtn" id="drawBtn" aria-controls="gdraw" aria-expanded="false" data-tip="Hilfe, Prozessstatus, Kontext und Notizen (Taste ?)">${IC.help}<span>Hilfe</span></button>`);
+$('#cmdkBtn').insertAdjacentHTML('afterend', `<div class="gmode topMode" role="group" aria-label="Darstellung: Einsteiger oder Profi"><button data-gmode="lern" title="Einsteiger: Erklärtexte, Eingang/Ergebnis je Schritt, Hinweise und Tooltips beim Darüberfahren werden angezeigt." aria-label="Einsteiger-Modus">Einsteiger</button><button data-gmode="profi" title="Profi: kompakte Ansicht ohne Erklärtexte, Hinweise und Tooltips. Die Hilfe bleibt in der Schublade (Taste ?)." aria-label="Profi-Modus">Profi</button></div>`);
+$('#cmdkBtn').nextElementSibling.insertAdjacentHTML('afterend', `<button class="drawBtn" id="drawBtn" aria-controls="gdraw" aria-expanded="false" data-tip="Hilfe, Prozessstatus, Kontext und Notizen (Taste ?)">${IC.help}<span>Hilfe</span></button>`);
 document.body.insertAdjacentHTML('beforeend', `<button class="edgeTab" id="edgeTab" aria-controls="gdraw" data-tip="Schublade öffnen: Hilfe, Prozessstatus, Kontext, Notizen">Hilfe & Kontext</button>
 <aside class="gdraw" id="gdraw" aria-label="Hilfe und Kontext" aria-hidden="true">
   <div class="gdHead"><b>Hilfe & Kontext</b>
-    <div class="gmode" role="group" aria-label="Darstellung"><button data-gmode="lern" data-tip="Mit Erklärtexten, Hinweisen und Tooltips">Einsteiger</button><button data-gmode="profi" data-tip="Kompakt: ohne Erklärtexte und Tooltips">Profi</button></div>
     <button class="gdIc" id="gdPin" data-tip="Anheften: Inhalt rückt zur Seite">${IC.pin}</button><button class="gdIc" id="gdClose" aria-label="Schließen">${IC.x}</button></div>
   <nav class="gdTabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" data-gtab="${k}">${t}</button>`).join('')}</nav>
   <div class="gdPbar" id="gdPbar" hidden></div>
@@ -121,8 +121,8 @@ $('#edgeTab').addEventListener('click', () => openDrawer());
 $('#gdClose').addEventListener('click', closeDrawer);
 $('#gdPin').addEventListener('click', () => { ui.pin = !ui.pin; save(); document.body.classList.toggle('drawPin', ui.pin); $('#gdPin').classList.toggle('on', ui.pin); setTimeout(() => dispatchEvent(new Event('resize')), 220); });
 $('#gdPin').classList.toggle('on', ui.pin);
+document.addEventListener('click', e => { const m = e.target.closest('[data-gmode]'); if (m) { setMode(m.dataset.gmode); A.toast(m.dataset.gmode === 'profi' ? 'Profi-Modus: Erklärtexte und Tooltips ausgeblendet. Hilfe bleibt in der Schublade (Taste ?).' : 'Einsteiger-Modus: Erklärtexte, Hinweise und Tooltips sind sichtbar.'); return; } });
 dr.addEventListener('click', e => {
-  const m = e.target.closest('[data-gmode]'); if (m) { setMode(m.dataset.gmode); A.toast(m.dataset.gmode === 'profi' ? 'Profi-Modus: Erklärtexte und Tooltips ausgeblendet. Hilfe bleibt hier in der Schublade.' : 'Einsteiger-Modus: Erklärtexte, Hinweise und Tooltips sind sichtbar.'); return; }
   const t = e.target.closest('[data-gtab]'); if (t) { ui.tab = t.dataset.gtab; save(); paint(true); return; }
   const g = e.target.closest('[data-ggo]'); if (g) { e.preventDefault(); const [pid, step] = g.dataset.ggo.split('|'); if (pid && pid !== A.S.pid) A.openProject(pid, step); else location.hash = step; return; }
   const f = e.target.closest('[data-gfold]'); if (f) { foldAll(f.dataset.gfold === '1'); return; }

@@ -34,27 +34,127 @@ window.Viewer = function (host, cb) {
     if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
     texCache[key] = t; return t;
   }
-  function noise(g, w, h, base, amp, n) {
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < n; i++) { const a = Math.random() * amp; g.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  /* ---------- Prozedurale PBR-Texturen (nur Foto-Modus, einmal erzeugt und gecacht) ---------- */
+  function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const fieldCache = {};
+  // kachelbares Value-Noise (fBm), Werte 0..1
+  function field(key, size, cells, oct, seed) {
+    if (fieldCache[key]) return fieldCache[key];
+    const out = new Float32Array(size * size), r = rng(seed); let amp = 1, tot = 0, c = cells;
+    for (let o = 0; o < oct && c <= size; o++, c *= 2, amp *= 0.5) {
+      const gr = new Float32Array(c * c); for (let i = 0; i < gr.length; i++) gr[i] = r();
+      const k = c / size; tot += amp;
+      for (let y = 0; y < size; y++) {
+        const fy = y * k, y0 = fy | 0, ty = fy - y0, sy = ty * ty * (3 - 2 * ty), r0 = (y0 % c) * c, r1 = ((y0 + 1) % c) * c;
+        for (let x = 0; x < size; x++) {
+          const fx = x * k, x0 = fx | 0, tx = fx - x0, sx = tx * tx * (3 - 2 * tx), a = x0 % c, b = (x0 + 1) % c;
+          const top = gr[r0 + a] + (gr[r0 + b] - gr[r0 + a]) * sx, bot = gr[r1 + a] + (gr[r1 + b] - gr[r1 + a]) * sx;
+          out[y * size + x] += amp * (top + (bot - top) * sy);
+        }
+      }
+    }
+    for (let i = 0; i < out.length; i++) out[i] /= tot;
+    return fieldCache[key] = out;
   }
+  function white(key, size, seed) {
+    if (fieldCache[key]) return fieldCache[key];
+    const r = rng(seed), o = new Float32Array(size * size); for (let i = 0; i < o.length; i++) o[i] = r();
+    return fieldCache[key] = o;
+  }
+  const maxAniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+  function pixTex(key, size, srgb, rep, px) {
+    if (texCache[key]) return texCache[key];
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'), im = g.createImageData(size, size), d = im.data;
+    for (let i = 0, n = size * size; i < n; i++) { px(d, i * 4, i, i % size, (i / size) | 0); d[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    const t = new T.CanvasTexture(c); if (srgb) t.encoding = T.sRGBEncoding; // Farbkarten sRGB, Daten-Karten linear
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = maxAniso; if (rep) t.repeat.set(rep[0], rep[1]);
+    return texCache[key] = t;
+  }
+  const rgbOf = h => { const n = new T.Color(h).getHex(); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const TX = {
-    wood: () => canvasTex('wood', 512, 512, (g, w, h) => {
-      g.fillStyle = '#b88a5a'; g.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(80,45,15,${0.05 + 0.12 * Math.abs(Math.sin(y * 0.07 + Math.sin(y * 0.013) * 4))})`; g.fillRect(0, y, w, 2); }
-    }, [2, 2]),
-    carpet: (col) => canvasTex('carpet' + col, 256, 256, (g, w, h) => noise(g, w, h, col, 0.12, 9000), [8, 8]),
-    concrete: () => canvasTex('concrete', 512, 512, (g, w, h) => {
-      noise(g, w, h, '#8f8c87', 0.08, 16000);
-      g.strokeStyle = 'rgba(60,60,60,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
-    }, [16, 16]),
-    fabric: (col) => canvasTex('fab' + col, 128, 128, (g, w, h) => noise(g, w, h, col, 0.1, 3000), [3, 3])
+    // Teppich: feine Florstruktur + großflächige Wolkigkeit, Farbe = Standfarbe
+    carpet: col => { const [r, g, b] = rgbOf(col), F = white('fib', 512, 3), L = field('carpL', 512, 4, 4, 5), Q = field('carpQ', 512, 64, 2, 9);
+      return pixTex('fxCarpet' + col, 512, true, null, (d, o, i) => { const v = 0.8 + 0.2 * F[i] + 0.16 * (L[i] - 0.5) + 0.14 * (Q[i] - 0.5); d[o] = r * v; d[o + 1] = g * v; d[o + 2] = b * v; }); },
+    carpetBump: () => { const F = white('fib', 512, 3), Q = field('carpQ', 512, 64, 2, 9);
+      return pixTex('fxCarpetB', 512, false, null, (d, o, i) => { d[o] = d[o + 1] = d[o + 2] = (0.55 * F[i] + 0.45 * Q[i]) * 255; }); },
+    // Hallenestrich: Wolken, Sprenkel, Dehnfugen (an den Kachelrändern = alle 6 m)
+    concrete: (joints, rough) => { const s = joints ? 1024 : 512, N = field('conc' + s, s, 4, 6, 7), S = white('cw' + s, s, 8), n = s * s, sh = s * (s >> 1) + (s >> 2);
+      return pixTex('fxConc' + s + (joints ? 'j' : '') + (rough ? 'r' : ''), s, !rough, null, (d, o, i, x, y) => {
+        const j = joints && (x < 3 || y < 3);
+        if (rough) { d[o] = d[o + 1] = d[o + 2] = j ? 245 : (0.4 + 0.42 * N[(i + sh) % n] + 0.08 * S[i]) * 255; return; }
+        let v = 0.6 + 0.17 * (N[i] - 0.5) + 0.06 * (S[i] - 0.5); if (j) v *= (x < 2 || y < 2) ? 0.45 : 0.78;
+        d[o] = v * 262; d[o + 1] = v * 256; d[o + 2] = v * 246; }); },
+    // Holz: verwirbelte Jahresringe, Maserung längs u
+    wood: () => { const N = field('woodN', 512, 4, 4, 21), W = white('woodW', 512, 22), A = [204, 160, 112], B = [124, 80, 44];
+      return pixTex('fxWood', 512, true, [2, 2], (d, o, i, x, y) => {
+        let t = 0.5 + 0.5 * Math.sin((y / 512) * Math.PI * 20 + N[i] * 9); t = Math.min(1, Math.max(0, Math.pow(t, 1.7) * 0.72 + 0.16 * (W[i] - 0.5) + 0.12 * N[i]));
+        d[o] = A[0] + (B[0] - A[0]) * t; d[o + 1] = A[1] + (B[1] - A[1]) * t; d[o + 2] = A[2] + (B[2] - A[2]) * t; }); },
+    // gebürstetes Aluminium: Schliffriefen längs u (Farbe + Rauheit)
+    brushed: rough => { const N = field('brN', 512, 8, 3, 31), W = white('brW', 512, 32), rr = rng(33), row = Float32Array.from({ length: 512 }, () => rr());
+      return pixTex('fxBrushed' + (rough ? 'r' : ''), 512, !rough, [2, 2], (d, o, i, x, y) => {
+        const v = 0.5 + 0.35 * (row[y] - 0.5) + 0.25 * (N[i] - 0.5) + 0.1 * (W[i] - 0.5);
+        d[o] = d[o + 1] = d[o + 2] = (rough ? 0.24 + 0.3 * v : 0.84 + 0.16 * v) * 255; }); },
+    // Stoff: Leinwandbindung + Noise
+    fabric: (col, bump) => { const [r, g, b] = rgbOf(col), W = white('fabW', 256, 41), N = field('fabN', 256, 8, 3, 42);
+      return pixTex('fxFab' + (bump ? 'B' : col), 256, !bump, [4, 4], (d, o, i, x, y) => {
+        const wv = (((x >> 1) & 1) ^ ((y >> 1) & 1)) ? 1 : 0;
+        if (bump) { d[o] = d[o + 1] = d[o + 2] = (0.5 * wv + 0.3 * W[i] + 0.2 * N[i]) * 255; return; }
+        const v = 0.86 + 0.08 * wv + 0.08 * (W[i] - 0.5) + 0.1 * (N[i] - 0.5); d[o] = r * v; d[o + 1] = g * v; d[o + 2] = b * v; }); },
+    // Wandfarbe: kaum sichtbare Wolkigkeit gegen „Plastik-Look“
+    paint: () => { const N = field('paintN', 256, 4, 4, 51); return pixTex('fxPaint', 256, true, null, (d, o, i) => { d[o] = d[o + 1] = d[o + 2] = (0.955 + 0.06 * (N[i] - 0.5)) * 255; }); }
   };
+  // Verlaufs-/Glow-Texturen für Licht-Effekte (Alpha-Verläufe, additiv geblendet)
+  const GX = {
+    wash: () => canvasTex('fxWash', 4, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,1)'); l.addColorStop(0.25, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); }),
+    spill: () => canvasTex('fxSpill', 128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }),
+    ao: dir => canvasTex('fxAo' + dir, dir === 'z' ? 4 : 64, dir === 'z' ? 64 : 4, (g, w, h) => {
+      const l = dir === 'z' ? g.createLinearGradient(0, 0, 0, h) : dir === 'x' ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(w, 0, 0, 0);
+      l.addColorStop(0, 'rgba(3,10,20,.34)'); l.addColorStop(0.35, 'rgba(3,10,20,.12)'); l.addColorStop(1, 'rgba(3,10,20,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); }),
+    halo: (w, h, m) => { const W2 = w + 2 * m, H2 = h + 2 * m, cw = 128, ch = Math.max(16, Math.min(512, Math.round(128 * H2 / W2))), mx = cw * m / W2, my = ch * m / H2;
+      return canvasTex('fxHalo' + cw + 'x' + ch + '-' + Math.round(mx) + '-' + Math.round(my), cw, ch, g => {
+        g.shadowColor = '#fff'; g.shadowBlur = Math.min(mx, my) * 0.9; g.fillStyle = '#fff'; g.fillRect(mx, my, cw - 2 * mx, ch - 2 * my);
+        g.shadowBlur = 0; g.clearRect(mx, my, cw - 2 * mx, ch - 2 * my); }); }
+  };
+  const fxMats = {};
+  const fxMat = (k, make) => fxMats[k] || (fxMats[k] = make());
+  const glowMat = (tex, col, op, side) => fxMat('g' + tex.uuid + col + op + (side || ''), () => new T.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: side || T.FrontSide }));
+  const ledMat = col => fxMat('led' + col, () => new T.MeshBasicMaterial({ color: new T.Color(col).lerp(new T.Color('#ffffff'), 0.35), toneMapped: false }));
+  function avgCol(tex) {
+    if (tex.userData.avg) return tex.userData.avg;
+    let c = '#bcd6ff';
+    try { const k = document.createElement('canvas'); k.width = k.height = 1; const g = k.getContext('2d'); g.drawImage(tex.image, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; const col = new T.Color(`rgb(${d[0]},${d[1]},${d[2]})`); const hsl = {}; col.getHSL(hsl); col.setHSL(hsl.h, Math.min(1, hsl.s * 1.2 + 0.1), Math.max(0.55, hsl.l)); c = '#' + col.getHexString(); } catch (e) { /* tainted canvas → neutral */ }
+    return tex.userData.avg = c;
+  }
 
   /* ---------- Materialien ---------- */
   let mode = 'schema', mats = {};
   const SCH = { floor: '#e3e5e8', wall: '#ffffff', print: '#ffffff', wood: '#d9c3a5', metal: '#b9bec6', dark: '#3a3f47', screen: '#2a3240', glass: '#cfe3ff', plant: '#7fae6a', pot: '#8f9399', fabric: '#c9ced6', accent: '#ff4f00', concrete: '#c7c7c3', hall: '#eceeef', aisle: '#d4d9e0', neighbor: '#f4f5f7', duct: '#5d6670', shaft: '#ff9f43', rig: '#e4002b', carpet: '#9aa7b8' };
   const SCHD = { hall: '#34373d', aisle: '#454b54', neighbor: '#4b5058', floor: '#2b2e33', concrete: '#7d7d79', duct: '#8a939c' };
+  // Foto-Materialien (lazy, damit Texturen erst bei Bedarf erzeugt werden). tile = Meter pro Kachel, env = envMapIntensity
+  const carpetP = (col, tile) => ({ color: '#ffffff', roughness: 1, map: TX.carpet(col), bumpMap: TX.carpetBump(), bumpScale: 0.012, tile, env: 0.25 });
+  const FOTO = {
+    floor: () => carpetP('#5b6573', 1),
+    carpet: o => carpetP(o.color || '#4a5563', 1),
+    aisle: () => carpetP('#5c6a7a', 1.5),
+    wall: () => ({ color: '#f7f7f5', roughness: 0.72, map: TX.paint(), env: 0.5 }),
+    print: () => ({ color: '#ffffff', roughness: 0.85 }),
+    wood: () => ({ color: '#ffffff', roughness: 0.5, map: TX.wood() }),
+    metal: () => ({ color: '#d6dade', roughness: 1, metalness: 1, map: TX.brushed(false), roughnessMap: TX.brushed(true), env: 1.0 }),
+    dark: () => ({ color: '#24272c', roughness: 0.4, metalness: 0.25 }),
+    screen: () => ({ color: '#0b0f16', roughness: 0.12, metalness: 0.1, env: 0.4 }),
+    glass: () => ({ color: '#eef6ff', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, env: 1.6 }),
+    plant: () => ({ color: '#557a3a', roughness: 0.6, env: 0.4 }),
+    pot: () => ({ color: '#3d3f43', roughness: 0.45, map: TX.paint() }),
+    fabric: o => ({ color: '#ffffff', roughness: 1, map: TX.fabric(o.color || '#59606b'), bumpMap: TX.fabric('#808080', true), bumpScale: 0.008, env: 0.3 }),
+    accent: o => ({ color: o.color || '#ff4f00', roughness: 0.35, metalness: 0.3 }),
+    concrete: () => ({ color: '#ffffff', roughness: 1, map: TX.concrete(false), roughnessMap: TX.concrete(false, true), tile: 3, env: 0.7 }),
+    hall: () => ({ color: '#ffffff', roughness: 1, map: TX.concrete(true), roughnessMap: TX.concrete(true, true), tile: 6, env: 0.9 }),
+    neighbor: () => ({ color: '#f2f2f0', roughness: 0.7, transparent: true, opacity: 0.85, map: TX.paint() }),
+    duct: () => ({ color: '#6d747c', roughness: 0.4, metalness: 0.8 }), shaft: () => ({ color: '#a8adb3', roughness: 0.4, metalness: 0.8 }), rig: () => ({ color: '#e4002b', roughness: 0.4 }),
+    podest: () => ({ color: '#2a2d33', roughness: 0.32, metalness: 0.15, env: 0.8 })
+  };
   function M(name, opt = {}) {
     const key = [name, opt.color, opt.emap && opt.emap.uuid, opt.glow, opt.op, opt.side, mode, spec.dark].join('|');
     if (mats[key]) return mats[key];
@@ -64,24 +164,20 @@ window.Viewer = function (host, cb) {
       m = new T.MeshLambertMaterial({ color: col, transparent: !!opt.op, opacity: opt.op || 1, map: opt.map && opt.mapSchema ? opt.map : null, side: opt.side || T.FrontSide });
       if (opt.emap) { m.map = opt.emap; m.color.set('#ffffff'); }
     } else {
-      const P = {
-        floor: { color: '#d8d6d2', roughness: 0.4, map: TX.carpet('#5b6573') },
-        carpet: { color: '#ffffff', roughness: 0.95, map: TX.carpet(opt.color || '#4a5563') },
-        wall: { color: '#f7f7f5', roughness: 0.6 }, print: { color: '#ffffff', roughness: 0.55 },
-        wood: { color: '#ffffff', roughness: 0.45, map: TX.wood() }, metal: { color: '#c6cad0', roughness: 0.25, metalness: 0.9 },
-        dark: { color: '#24272c', roughness: 0.35, metalness: 0.2 }, screen: { color: '#0b0f16', roughness: 0.15, metalness: 0.1 },
-        glass: { color: '#e9f3ff', roughness: 0.02, metalness: 0, transparent: true, opacity: 0.22 },
-        plant: { color: '#557a3a', roughness: 0.8 }, pot: { color: '#3d3f43', roughness: 0.5 },
-        fabric: { color: '#ffffff', roughness: 0.95, map: TX.fabric(opt.color || '#59606b') }, accent: { color: opt.color || '#ff4f00', roughness: 0.35, metalness: 0.3 },
-        concrete: { color: '#ffffff', roughness: 0.9, map: TX.concrete() }, hall: { color: '#ffffff', roughness: 0.75, map: TX.concrete() },
-        aisle: { color: '#ffffff', roughness: 0.95, map: TX.carpet('#5c6a7a') }, neighbor: { color: '#f2f2f0', roughness: 0.7, transparent: true, opacity: 0.85 },
-        duct: { color: '#6d747c', roughness: 0.4, metalness: 0.8 }, shaft: { color: '#a8adb3', roughness: 0.4, metalness: 0.8 }, rig: { color: '#e4002b', roughness: 0.4 }
-      }[name] || { color: opt.color || '#cccccc', roughness: 0.6 };
+      const F = FOTO[name], P = F ? F(opt) : { color: opt.color || '#cccccc', roughness: name === 'skin' ? 0.55 : 0.8 };
+      const tile = P.tile, ei = P.env; delete P.tile; delete P.env;
       m = new T.MeshStandardMaterial(P);
+      m.userData.tile = tile; // Meter pro Texturkachel → plane() skaliert die UVs weltmaßstäblich
       if (opt.color && name !== 'carpet' && name !== 'fabric') m.color.set(opt.color);
-      if (opt.emap) { m.map = opt.emap; m.color.set('#ffffff'); if (opt.glow) { m.emissive = new T.Color('#ffffff'); m.emissiveMap = opt.emap; m.emissiveIntensity = opt.glow; } }
+      m.envMapIntensity = ei != null ? ei : 0.6;
+      if (opt.emap) {
+        m.map = opt.emap; m.color.set('#ffffff'); m.roughnessMap = m.bumpMap = null; m.userData.tile = undefined;
+        if (opt.glow >= 0.5) { // Bildschirm/LED-Wand: selbstleuchtend, glänzend schwarzes Panel, Markenfarben exakt (ohne Tonemapping)
+          m.color.setScalar(0.05); m.roughness = 0.12; m.metalness = 0; m.emissive = new T.Color('#ffffff'); m.emissiveMap = opt.emap; m.emissiveIntensity = Math.min(1, opt.glow); m.toneMapped = false; m.envMapIntensity = 0.3;
+        } else if (opt.glow) { m.emissive = new T.Color('#ffffff'); m.emissiveMap = opt.emap; m.emissiveIntensity = opt.glow; }
+        else if (name === 'print') { m.emissive = new T.Color('#ffffff'); m.emissiveMap = opt.emap; m.emissiveIntensity = 0.06; m.envMapIntensity = 0.35; } // hält Markenfarben im Schatten satt
+      }
       if (opt.op) { m.transparent = true; m.opacity = opt.op; }
-      m.envMapIntensity = 0.6;
     }
     mats[key] = m; return m;
   }
@@ -100,8 +196,26 @@ window.Viewer = function (host, cb) {
     g.add(m); return m;
   }
   function plane(g, w, h, mat, x, y, z, ry = 0, rx = 0) {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+    const geo = new T.PlaneGeometry(w, h), tl = mode === 'foto' && mat.userData && mat.userData.tile;
+    if (tl) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tl, uv.getY(i) * h / tl); }
+    const m = new T.Mesh(geo, mat);
     m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; g.add(m); return m;
+  }
+  // nicht pickbare Effekt-Fläche (Glow, Lichtschein, Kontaktschatten)
+  function fxPlane(g, w, h, mat, x, y, z, ry = 0, rx = 0) {
+    const p = plane(g, w, h, mat, x, y, z, ry, rx); p.raycast = () => {}; p.userData.overlay = true; p.receiveShadow = false; p.renderOrder = 3; return p;
+  }
+  // Leuchtrand um selbstleuchtende Flächen (Fake-Bloom); Fläche liegt knapp vor dem Screen, Innenbereich transparent
+  function halo(g, w, h, col, x, y, z, ry = 0, op = 0.32) {
+    const m = Math.min(0.45, 0.12 + 0.12 * Math.max(w, h));
+    return fxPlane(g, w + 2 * m, h + 2 * m, glowMat(GX.halo(w, h, m), col, op), x, y, z, ry);
+  }
+  // sichtbarer Lichtkegel (Dunst) eines Spots
+  function beam(g, a, b, angle, col, op = 0.07) {
+    const dir = b.clone().sub(a), L = dir.length() * 0.8; dir.normalize();
+    const c = new T.Mesh(new T.ConeGeometry(Math.tan(angle * 0.8) * L, L, 20, 1, true), glowMat(GX.wash(), col, op, T.DoubleSide));
+    c.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), dir); c.position.copy(a).addScaledVector(dir, L / 2);
+    c.raycast = () => {}; c.userData.overlay = true; c.renderOrder = 4; g.add(c); return c;
   }
   function label(text, o = {}) {
     const c = document.createElement('canvas'); const g = c.getContext('2d');
@@ -134,7 +248,11 @@ window.Viewer = function (host, cb) {
       box(g, 2.0, 1.0, 0.6, M('wall'), 0, 0.5, 0);
       box(g, 2.06, 0.04, 0.66, M('wood'), 0, 1.02, 0);
       plane(g, 1.86, 0.78, M('print', { emap: brandTex('counter', 1.86, 0.78) }), 0, 0.52, 0.302);
-      box(g, 1.9, 0.02, 0.02, M('accent', { color: it.c1 }), 0, 0.06, 0.29, { edge: false });
+      if (mode === 'foto') { // LED-Sockelleiste mit Lichtschein auf dem Boden
+        const c = it.c1 || '#ff4f00';
+        box(g, 1.9, 0.02, 0.02, ledMat(c), 0, 0.06, 0.29, { edge: false, cast: false });
+        fxPlane(g, 2.6, 0.9, glowMat(GX.spill(), c, 0.3), 0, 0.011, 0.62, 0, -Math.PI / 2);
+      } else box(g, 1.9, 0.02, 0.02, M('accent', { color: it.c1 }), 0, 0.06, 0.29, { edge: false });
     },
     bar(g) {
       box(g, 2.0, 1.05, 0.8, M('dark'), 0, 0.525, 0);
@@ -158,7 +276,9 @@ window.Viewer = function (host, cb) {
     display(g) {
       box(g, 0.8, 0.02, 0.45, M('metal'), 0, 0.01, 0);
       box(g, 0.76, 1.95, 0.08, M('dark'), 0, 0.98, -0.05);
-      plane(g, 0.7, 1.22, M('screen', { emap: brandTex('screen', 0.7, 1.22), glow: 0.9 }), 0, 1.2, -0.005);
+      const st = brandTex('screen', 0.7, 1.22);
+      plane(g, 0.7, 1.22, M('screen', { emap: st, glow: 0.9 }), 0, 1.2, -0.005);
+      if (mode === 'foto') halo(g, 0.7, 1.22, avgCol(st), 0, 1.2, 0.002, 0, 0.26);
     },
     exponat(g, it) {
       box(g, 1.6, 0.45, 1.4, M('wall'), 0, 0.225, 0);
@@ -237,14 +357,20 @@ window.Viewer = function (host, cb) {
       const top = (ctx.hallH || 10) - 0.5;
       for (const s of [-1, 1]) { const c = cyl(g, 0.008, 0.008, top - y, M('dark'), s * L / 2 * 0.98, (top + y) / 2, 0, 4); c.castShadow = false; }
       for (let i = 0; i < 4; i++) { const s = cyl(g, 0.05, 0.07, 0.14, M('dark'), -1.5 + i, y - 0.2, 0.18, 12); s.rotation.x = 0.5; }
-      if (mode === 'foto') for (const sx of [-1.2, 1.2]) {
-        const sp = new T.SpotLight('#fff3e0', 2.2, 10, 0.55, 0.6, 1.2); sp.position.set(sx, y - 0.2, 0.2); sp.target.position.set(sx * 0.6, 0, 1.2); g.add(sp, sp.target);
+      if (mode === 'foto') {
+        for (let i = 0; i < 4; i++) { const l = cyl(g, 0.062, 0.062, 0.006, ledMat('#fff1d8'), -1.5 + i, y - 0.264, 0.146, 16); l.rotation.x = 0.5; l.castShadow = false; } // leuchtende Linsen
+        for (const sx of [-1.5, 1.5]) { // warme Strahler (Candela, physikalischer Abfall) + Dunstkegel
+          const sp = new T.SpotLight('#ffe6c4', Math.max(3, 55 * Math.min(1, (y / 4.6) ** 2)), 12, 0.5, 0.55, 2); sp.position.set(sx, y - 0.27, 0.2); sp.target.position.set(sx * 0.6, 0, 1.2); g.add(sp, sp.target);
+          beam(g, sp.position, sp.target.position, 0.5, '#ffdcae');
+        }
       }
     },
     ledwand(g) {
       box(g, 3.0, 2.5, 0.12, M('dark'), 0, 1.35, -0.015);
       box(g, 3.0, 0.1, 0.15, M('dark'), 0, 0.05, 0);
-      plane(g, 2.9, 2.4, M('screen', { emap: brandTex('led', 2.9, 2.4), glow: 1.1 }), 0, 1.35, 0.047);
+      const lt = brandTex('led', 2.9, 2.4);
+      plane(g, 2.9, 2.4, M('screen', { emap: lt, glow: 1.1 }), 0, 1.35, 0.047);
+      if (mode === 'foto') { const c = avgCol(lt); halo(g, 2.9, 2.4, c, 0, 1.35, 0.056, 0, 0.3); fxPlane(g, 3.6, 1.8, glowMat(GX.spill(), c, 0.22), 0, 0.012, 0.95, 0, -Math.PI / 2); }
     }
   };
   function chair(g, x, z) {
@@ -267,16 +393,21 @@ window.Viewer = function (host, cb) {
   }
 
   function lights(foto, area) {
+    // Foto: physikalische Lichteinheiten (Spots in Candela mit quadratischem Abfall); Schema bleibt im Legacy-Modus.
+    R.physicallyCorrectLights = !!foto;
     if (foto) {
-      S.environment = env(); S.background = new T.Color('#aeb2b8'); S.fog = new T.Fog('#aeb2b8', 28, 80);
-      R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = spec.evening ? 0.66 : 0.71; R.shadowMap.enabled = true;
-      const h = new T.HemisphereLight('#ffffff', '#6d7178', spec.evening ? 0.12 : 0.3); S.add(h);
-      const d = new T.DirectionalLight('#fff6ea', spec.evening ? 0.3 : 1.15); d.position.set(area.cx - 6, 14, area.cz + 9); d.target.position.set(area.cx, 0, area.cz);
-      d.castShadow = true; d.shadow.mapSize.set(2048, 2048); const sc = d.shadow.camera; sc.left = -14; sc.right = 14; sc.top = 14; sc.bottom = -14; sc.near = 1; sc.far = 40; d.shadow.normalBias = 0.012; d.shadow.bias = -0.00015; d.shadow.radius = 4;
+      const ev = !!spec.evening, PI = Math.PI, bg = ev ? '#2a2d33' : '#b3b8bf';
+      S.environment = env(); S.background = new T.Color(bg); S.fog = new T.Fog(bg, ev ? 22 : 26, ev ? 70 : 85); // leichter Hallendunst in der Tiefe
+      R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = ev ? 0.68 : 0.74; R.shadowMap.enabled = true;
+      // kühles Hallentageslicht von oben vs. warme Standbeleuchtung (Spots im Stand)
+      S.add(new T.HemisphereLight('#e2eaf6', '#5c5750', (ev ? 0.12 : 0.3) * PI));
+      const d = new T.DirectionalLight('#f1f5ff', (ev ? 0.28 : 1.1) * PI); d.position.set(area.cx - 6, 14, area.cz + 9); d.target.position.set(area.cx, 0, area.cz);
+      const hs = Math.min(16, Math.max(6, (area.r || 14) * 0.75 + 3)); // Schattenkamera eng um den Stand → schärfere, stabile Schatten
+      d.castShadow = true; d.shadow.mapSize.set(2048, 2048); const sc = d.shadow.camera; sc.left = -hs; sc.right = hs; sc.top = hs; sc.bottom = -hs; sc.near = 4; sc.far = 36; sc.updateProjectionMatrix();
+      d.shadow.normalBias = 0.02; d.shadow.bias = -0.0002;
       S.add(d, d.target);
-      const rim = new T.DirectionalLight('#c2ddff', spec.evening ? 0.32 : 0.48);
-      rim.position.set(6,5,-8); S.add(rim);
-      if (spec.evening) { S.background = new T.Color('#2a2d33'); S.fog = new T.Fog('#2a2d33', 25, 70); }
+      const rim = new T.DirectionalLight('#c2ddff', (ev ? 0.3 : 0.45) * PI);
+      rim.position.set(6, 5, -8); S.add(rim);
     } else {
       S.environment = null; S.background = new T.Color(spec.dark ? '#24272c' : '#f4f5f6'); S.fog = null;
       R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = false;
@@ -307,7 +438,7 @@ window.Viewer = function (host, cb) {
     if (sp.view === 'truck') return buildTruck(sp);
     if (sp.view === 'single') return buildSingle(sp);
     const W = sp.W, D = sp.D, foto = mode === 'foto';
-    lights(foto, { cx: W / 2, cz: D / 2 });
+    lights(foto, { cx: W / 2, cz: D / 2, r: Math.max(W, D) });
     const ctx = { hallH: sp.hall ? sp.hall.hallH : 10 };
     const fy = sp.podest ? 0.1 : 0.0;
 
@@ -366,7 +497,27 @@ window.Viewer = function (host, cb) {
       }
       if (foto && sp.show.light !== false) for (let x = 1; x < W; x += 1.5) {
         cyl(world, 0.04, 0.05, 0.12, M('dark'), x, fy + WH + 0.05, 0.25, 10);
-        const s = new T.SpotLight('#fff1dc', 1.2, 6, 0.7, 0.8, 1.5); s.position.set(x, fy + WH, 0.3); s.target.position.set(x, fy + 1, 0.1); world.add(s, s.target);
+        cyl(world, 0.042, 0.042, 0.004, ledMat('#fff4e2'), x, fy + WH - 0.013, 0.25, 12).castShadow = false; // leuchtende Linse
+        const s = new T.SpotLight('#ffe2bd', 4.5, 7, 0.62, 0.75, 2); s.position.set(x, fy + WH, 0.3); s.target.position.set(x, fy + 1, 0.1); world.add(s, s.target);
+      }
+      if (foto) {
+        // Alu-Systemprofile: Abschlussprofil oben + Endprofile
+        const al = M('metal');
+        box(world, W, 0.05, 0.12, al, W / 2, fy + WH + 0.025, 0.05, { cast: false });
+        box(world, 0.05, WH, 0.12, al, W - 0.025, fy + WH / 2, 0.05, { cast: false });
+        if (side) { box(world, 0.12, 0.05, D, al, 0.05, fy + WH + 0.025, D / 2, { cast: false }); box(world, 0.12, WH, 0.05, al, 0.05, fy + WH / 2, D - 0.025, { cast: false }); }
+        // Kontaktverschattung am Wandfuß (fake AO)
+        const rw = sp.layoutType === 'Reihenstand';
+        fxPlane(world, W - (rw ? 0.1 : 0), 0.7, fxMat('aoZ', () => new T.MeshBasicMaterial({ map: GX.ao('z'), transparent: true, depthWrite: false })), W / 2 - (rw ? 0.05 : 0), fy + 0.008, 0.45, 0, -Math.PI / 2);
+        if (side) fxPlane(world, 0.7, D - 0.1, fxMat('aoX', () => new T.MeshBasicMaterial({ map: GX.ao('x'), transparent: true, depthWrite: false })), 0.45, fy + 0.008, D / 2 + 0.05, 0, -Math.PI / 2);
+        if (rw) fxPlane(world, 0.7, D - 0.1, fxMat('aoX2', () => new T.MeshBasicMaterial({ map: GX.ao('x2'), transparent: true, depthWrite: false })), W - 0.45, fy + 0.008, D / 2 + 0.05, 0, -Math.PI / 2);
+        // LED-Voute oben an der Rückwand: warmer Lichtstreifen + Streiflicht auf die Grafik
+        if (sp.show.light !== false) {
+          const led = ledMat('#fff0da'), wash = glowMat(GX.wash(), '#ffd9a6', 0.2);
+          box(world, W - 0.2, 0.018, 0.03, led, W / 2, fy + WH - 0.03, 0.118, { edge: false, cast: false });
+          fxPlane(world, W - 0.2, 1.1, wash, W / 2, fy + WH - 0.58, 0.106);
+          if (side) { box(world, 0.03, 0.018, D - 0.2, led, 0.118, fy + WH - 0.03, D / 2, { edge: false, cast: false }); fxPlane(world, D - 0.2, 1.1, wash, 0.106, fy + WH - 0.58, D / 2, Math.PI / 2); }
+        }
       }
     }
     if (sp.cabin && sp.show.walls !== false) {
@@ -382,6 +533,7 @@ window.Viewer = function (host, cb) {
     if (sp.cladding) sp.cladding.forEach(c => {
       box(world, 0.9, 3.2, 0.9, M('wall'), c.x, fy + 1.6, c.z);
       for (let i = 0; i < 4; i++) plane(world, 0.84, 1.2, M('screen', { emap: brandTex('screen', 0.84, 1.2), glow: 0.8 }), c.x + Math.sin(i * Math.PI / 2) * 0.452, fy + 1.6, c.z + Math.cos(i * Math.PI / 2) * 0.452, i * Math.PI / 2);
+      if (foto) { const hc = avgCol(brandTex('screen', 0.84, 1.2)); for (let i = 0; i < 4; i++) halo(world, 0.84, 1.2, hc, c.x + Math.sin(i * Math.PI / 2) * 0.458, fy + 1.6, c.z + Math.cos(i * Math.PI / 2) * 0.458, i * Math.PI / 2, 0.22); }
     });
 
     // Bauteile
@@ -494,8 +646,8 @@ window.Viewer = function (host, cb) {
 
   /* ---------- Einzelbauteil auf dem Drehteller ---------- */
   function buildSingle(sp) {
-    const foto = mode === 'foto'; lights(foto, { cx: 0, cz: 0 });
-    const c = D_CAT[sp.cat]; const r = Math.max(c.w, c.d, c.h);
+    const foto = mode === 'foto';
+    const c = D_CAT[sp.cat]; const r = Math.max(c.w, c.d, c.h); lights(foto, { cx: 0, cz: 0, r: r + 2 });
     const disc = new T.Mesh(new T.CylinderGeometry(r * 0.85, r * 0.9, 0.06, 48), foto ? M('podest') : M('floor', { color: spec.dark ? '#2c3036' : '#e4e7ea' }));
     disc.position.y = -0.03; disc.receiveShadow = true; world.add(disc);
     const g = new T.Group(); B[sp.cat] && B[sp.cat](g, { cat: sp.cat, c1: sp.c1, c2: sp.c2, y: sp.cat === 'traverse' ? 0.6 : undefined }, { hallH: 10 }); world.add(g);
@@ -549,7 +701,7 @@ window.Viewer = function (host, cb) {
   const PH_COL = ['#7a8594', '#2f6fb0', '#5b8def', '#8a4fd1', '#ff4f00', '#e4002b', '#0f8a8a', '#c49a00', '#6b7a3a', '#3a3f47'];
   function buildTruck(sp) {
     const { V, placed, upto, deck } = sp.load; const foto = mode === 'foto';
-    lights(foto, { cx: V.L / 2, cz: V.B / 2 });
+    lights(foto, { cx: V.L / 2, cz: V.B / 2, r: V.L + 4 });
     const g = world, FH = V.cab === 'van' ? 0.55 : 1.15;
     plane(g, 80, 60, foto ? M('concrete') : M('floor', { color: spec.dark ? '#24272c' : '#eceef0' }), V.L / 2, 0, V.B / 2, 0, -Math.PI / 2);
     // Fahrgestell, Kabine, Räder
