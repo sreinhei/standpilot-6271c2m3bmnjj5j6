@@ -1,0 +1,52 @@
+/* CRM, Angebote, Rechnungen */
+.crmTop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.crmTop .sh{margin-bottom:6px}
+.seg a{display:inline-flex;align-items:center;padding:6px 12px;border-radius:6px;min-height:34px;font-size:13px;color:var(--ink);text-decoration:none}
+.seg a.on{background:var(--ink);color:var(--bg)}
+.crm{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.crmList{position:sticky;top:0;display:flex;flex-direction:column;gap:10px;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:calc(100dvh - 150px);min-height:0}
+.crmList .seg{flex-wrap:wrap}
+.crmItems{overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.crmItem{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.crmItem:hover{border-color:var(--ink)}
+.crmItem.on{outline:2px solid var(--acc);border-color:var(--acc)}
+.crmItem strong{display:block;font-size:14px;font-weight:600}
+.crmItem small{display:block;color:var(--mute);font-size:12px}
+.crmItem .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;text-align:right}
+.crmItem small.bad{color:var(--bad);font-weight:600}
+.crmDetail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px 24px;min-width:0}
+.crmDetail h3{margin:22px 0 8px;font-size:15px}
+.crmHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.crmHead h2{margin:0}.crmHead .note{margin-top:2px}
+.crmActs{margin:12px 0}
+.crmForm{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.crmForm.one{grid-template-columns:1fr;margin-top:10px}
+.crmForm select:disabled{opacity:.6}
+.crmMeta{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:10px 0;font-size:14px}
+.crmMeta dt{color:var(--mute)}.crmMeta dd{margin:0;overflow-wrap:anywhere}
+.crmPos input,.crmPos select{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:36px}
+.crmPos.edit td{padding:4px}
+.crmPos td:first-child input{min-width:220px}
+.crmPos input.desc{margin-top:4px;font-size:12px;min-height:30px}
+.crmPos input[type=number]{width:96px;text-align:right}
+.crmPos select{width:auto}
+.crmSum{width:auto;min-width:min(380px,100%);margin:8px 0 0 auto}
+.crmLinks{display:flex;flex-direction:column}
+.crmLinks .spRow{padding:10px 6px}
+.crmAct{display:grid;grid-template-columns:auto 1fr auto;gap:8px;margin-bottom:8px}
+.crmAct select,.crmAct input{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px}
+.crmTl{list-style:none;padding:0;margin:0;max-height:340px;overflow-y:auto;border-left:2px solid var(--line)}
+.crmTl li{display:grid;grid-template-columns:140px 1fr;gap:10px;padding:6px 0 6px 14px;position:relative;font-size:14px}
+.crmTl li:before{content:"";position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--acc)}
+.crmTl time{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
+.crmFlow{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:12px 0 0}
+.crmFlow li{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.crmFlow li.done{border-color:var(--ok);color:var(--ok)}
+.crmFlow li.on{border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.crmFlow li.bad{border-color:var(--bad);color:var(--bad)}
+.crmErr{margin:0;padding-left:18px;color:var(--bad);font-size:14px}.crmErr b{color:var(--ink);margin-right:6px}
+.crmOk{color:var(--ok);font-weight:500}
+.crmXml{max-height:60vh;overflow:auto;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace!important;white-space:pre!important}
+.crmBox .crmLinks{margin:6px 0 10px}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--acc-ink);text-decoration:underline;cursor:pointer}
+@media(max-width:900px){.crm{grid-template-columns:1fr}.crmList{position:static;max-height:46dvh}.crmTl li{grid-template-columns:1fr;gap:0}.crmAct{grid-template-columns:1fr}}

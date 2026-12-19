@@ -1,0 +1,41 @@
+/* Team & Kommunikation */
+.gdTabs button{font-size:12.5px;padding:8px 2px 9px}
+.cmTeam{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmTeam h4{margin-top:4px}
+.cmTeam ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.cmTeam li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:2px 4px;font-size:13px}
+.cmTeam li small{grid-column:1/-1;font-size:11px;color:var(--mute);line-height:1.2}
+.cmTeam li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmTeam li a{color:var(--mute);display:grid;place-items:center;width:24px;height:24px;border-radius:6px}
+.cmTeam li a:hover{color:var(--acc);background:var(--sunk)}
+.cmOpen{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.cmOpen li{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.cmOpen label{display:flex;gap:7px;align-items:baseline;cursor:pointer}
+.cmOpen small{font-size:11px;color:var(--mute);padding-left:22px}
+.cmT{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:1px 5px;border-radius:4px;background:var(--sunk);color:var(--mute);flex:none}
+.cmT.Zusage{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc-ink)}
+.cmT.Offen{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.cmH{display:flex;align-items:center;gap:8px}
+.cmBrain{font-size:10px;letter-spacing:.03em;text-transform:none;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,#62e1c4 22%,transparent);color:var(--ink);font-weight:600}
+.cmTools{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.cmTools input{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);color:var(--ink);font:inherit;font-size:13px;padding:0 10px}
+.cmTools .btn{align-self:flex-start}
+.cmChips{display:flex;gap:4px;flex-wrap:wrap}
+.cmChips button{border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:12px;padding:4px 9px;border-radius:99px;cursor:pointer}
+.cmChips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmEv{border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--card)}
+.cmEv summary{display:grid;grid-template-columns:24px 1fr;gap:8px;padding:8px 10px;cursor:pointer;list-style:none}
+.cmEv summary::-webkit-details-marker{display:none}
+.cmEv summary>span:last-child{display:flex;flex-direction:column;min-width:0;font-size:13px}
+.cmEv summary small{font-size:11px;color:var(--mute)}
+.cmEv summary em{font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.cmEv[open] summary{border-bottom:1px solid var(--line)}
+.cmIc{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--sunk);color:var(--mute)}
+.cmBody{white-space:pre-wrap;font:inherit;font-size:12.5px;line-height:1.5;margin:0;padding:8px 10px;max-height:240px;overflow:auto;background:var(--sunk)}
+.cmPts{list-style:none;margin:0;padding:8px 10px 0;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.cmPts span{font-size:10px;font-weight:700;text-transform:uppercase;margin-right:6px;color:var(--mute)}
+.cmPts .Zusage span{color:var(--acc-ink)}.cmPts .Offen span{color:var(--warn)}.cmPts .Entscheidung span{color:var(--ok)}
+.cmSrc{display:block;padding:6px 10px 8px;font-size:11px;color:var(--mute)}
+.cmAsk{display:flex;flex-direction:column;gap:4px}
+.cmAsk button{text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.cmAsk button:hover{border-color:var(--acc);border-style:solid}

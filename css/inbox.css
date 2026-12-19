@@ -1,0 +1,94 @@
+/* Posteingang „Brain fragt zurück“ */
+.ibxBtn{position:relative}
+.ibxBtn.has{border-color:#62e1c4;color:#fff}
+.ibxBadge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-shadow:0 0 0 2px #141517}
+.ibxBadge[hidden]{display:none}
+.ibxBtn.ring svg{animation:ibxRing .9s ease 2;transform-origin:50% 10%}
+@keyframes ibxRing{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+
+/* Benachrichtigung */
+.ibxNote{position:fixed;top:68px;right:16px;z-index:60;width:min(400px,calc(100vw - 32px));display:flex;gap:12px;padding:14px 38px 14px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);transform:translateX(calc(100% + 40px));opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s;pointer-events:none}
+.ibxNote.on{transform:none;opacity:1;pointer-events:auto}
+.ibxN-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.ibxN-b{display:flex;flex-direction:column;gap:3px}
+.ibxN-b small{color:var(--mute);font-size:12px}
+.ibxN-b b{font-size:14px;line-height:1.3}
+.ibxN-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok);font-weight:600}
+.ibxN-tag svg{width:14px;height:14px}
+.ibxN-act{display:flex;gap:8px;margin-top:8px}
+.ibxN-x{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;border-radius:6px}
+.ibxN-x:hover{color:var(--ink);background:var(--sunk)}
+
+/* Dialog */
+.ibxModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,12,16,.55);backdrop-filter:blur(2px)}
+.ibxModal.on{display:flex}
+.ibxCard{width:min(1180px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.4);animation:ibxIn .3s ease}
+@keyframes ibxIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.ibxHead{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.ibxHead>div{display:flex;gap:12px;align-items:center}
+.ibxHead>div>svg{width:28px;height:28px;color:var(--acc);flex:none}
+.ibxHead small{color:var(--mute);font-size:12px}
+.ibxHead h2{margin:0;font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ibxX{border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:8px;padding:6px;cursor:pointer;display:grid;place-items:center}
+.ibxX:hover{border-color:var(--acc)}
+.ibxGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;padding:16px 18px}
+@media(max-width:900px){.ibxGrid{grid-template-columns:1fr}}
+.ibxMail,.ibxAna,.ibxReply{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.ibxReply{margin:0 18px 18px}
+.ibxMeta{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;font-size:13px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px;align-items:baseline}
+.ibxMeta span{color:var(--mute)}
+.ibxMeta small{color:var(--mute);font-size:12px}
+.ibxSubj{grid-column:auto}
+.ibxBody{font-size:14px;line-height:1.55}
+.ibxBody p{margin:0 0 10px}
+.ibxBody ul{margin:0 0 10px;padding-left:18px}
+.ibxBody li{margin:3px 0}
+.ibxBody mark{background:none;color:inherit;padding:1px 3px;border-radius:4px}
+.ibxBody li.hit mark{background:color-mix(in srgb,var(--ok) 18%,transparent);box-shadow:inset 0 -2px 0 var(--ok)}
+.ibxBody li.ask mark{background:color-mix(in srgb,var(--warn) 18%,transparent);box-shadow:inset 0 -2px 0 var(--warn)}
+.ibxBody li.off mark{text-decoration:line-through;color:var(--mute)}
+.ibxAna h3,.ibxReply h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 8px}
+.ibxAna h3 svg{color:var(--acc)}
+.ibxAna h3+*{margin-bottom:14px}
+.ibxReqs{display:flex;flex-direction:column;gap:6px}
+.ibxReq{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--sunk);cursor:pointer}
+.ibxReq.ok{border-left:3px solid var(--ok)}
+.ibxReq.off{opacity:.6;border-left:3px solid var(--line)}
+.ibxReq.ask{cursor:default;border-left:3px solid var(--warn)}
+.ibxReq.ask i{flex:none;width:18px;height:18px;border-radius:50%;background:var(--warn);color:#fff;font-style:normal;font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:2px}
+.ibxReq input{margin-top:3px;accent-color:var(--acc)}
+.ibxReq small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.ibxReq b{font-size:13px;color:var(--warn)}
+.ibxChip{display:inline-block;margin:0 6px 2px 0;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);font-size:12px;font-weight:600}
+.ibxImp{width:100%;border-collapse:collapse;font-size:13px}
+.ibxImp th,.ibxImp td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.ibxImp thead th{font-size:12px;color:var(--mute);font-weight:500}
+.ibxImp tbody th{font-weight:500;color:var(--mute);white-space:nowrap}
+.ibxArr{color:var(--mute);width:18px;text-align:center!important}
+.ibxImp tr.chg td:last-child b{color:var(--acc-ink,var(--acc))}
+.ibxImp tr.down td:last-child b{color:var(--bad)}
+.ibxImp tr.up td:last-child b{color:var(--ok)}
+.ibxImp tr.down{background:color-mix(in srgb,var(--bad) 7%,transparent)}
+.ibxFlags{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.ibxFlag{margin:0;padding:8px 10px;border-radius:8px;font-size:13px;border:1px solid var(--line);background:var(--sunk)}
+.ibxFlag.bad{border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.ibxFlag.bad b{color:var(--bad)}
+.ibxFlag.warn b{color:var(--warn)}
+.ibxFlag.ok b{color:var(--ok)}
+.ibxFlag.tip{border-color:color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.ibxFlag.tip b{color:var(--acc-ink,var(--acc))}
+.ibxFlag .btn{margin-left:6px}
+.ibxActs{display:flex;gap:8px;flex-wrap:wrap}
+.ibxActs .btn{display:inline-flex;align-items:center;gap:6px}
+.ibxRH{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ibxRH h3{margin:0}
+.ibxRH>div{display:flex;gap:6px;flex-wrap:wrap}
+#ibxDraft{width:100%;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--sunk);color:var(--ink);font-size:13.5px;line-height:1.5}
+#ibxDraft:focus{outline:2px solid var(--acc);outline-offset:1px}
+.ibxSmall{margin:8px 0 0;font-size:11.5px;color:var(--mute)}
+
+/* Banner über der 3D-Bühne während der Vorschau */
+.ibxBanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:999px;box-shadow:0 8px 26px rgba(0,0,0,.25);font-size:13px;white-space:nowrap;max-width:calc(100% - 24px);overflow:auto}
+.ibxBanner>svg{color:var(--acc);flex:none}
+.ibxBanner span{overflow:hidden;text-overflow:ellipsis}
+@media(prefers-reduced-motion:reduce){.ibxNote,.ibxCard,.ibxBtn.ring svg{transition:none;animation:none}}

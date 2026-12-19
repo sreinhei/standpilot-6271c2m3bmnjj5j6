@@ -1,0 +1,24 @@
+/* Geführte Demo-Tour */
+.tour{position:fixed;inset:0;z-index:9000;pointer-events:none}
+.tour[hidden]{display:none}
+.tourHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,18,30,.55),0 0 0 3px var(--acc,#ff4f00);transition:left .35s ease,top .35s ease,width .35s ease,height .35s ease;pointer-events:none}
+.tourCard{position:fixed;width:min(380px,calc(100vw - 24px));background:var(--card,#fff);color:var(--ink,#101c2c);border-radius:14px;padding:16px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35);pointer-events:auto;transition:left .35s ease,top .35s ease,opacity .2s}
+.tourCard.busy{opacity:.55}
+.tourCard.mid{width:min(460px,calc(100vw - 24px))}
+.tourTop{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute,#667);font-weight:600;letter-spacing:.04em}
+.tourX{border:0;background:none;font-size:15px;cursor:pointer;color:var(--mute,#667);padding:4px 6px;border-radius:6px}
+.tourX:hover{background:var(--sunk,#eef0f3)}
+.tourCard h3{margin:6px 0 6px;font-size:18px;line-height:1.25}
+.tourCard p{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--ink,#101c2c)}
+.tourDots{display:flex;gap:5px;margin-bottom:12px}
+.tourDots i{width:7px;height:7px;border-radius:50%;background:var(--line,#d5d9e0)}
+.tourDots i.done{background:color-mix(in srgb,var(--acc,#ff4f00) 45%,white)}
+.tourDots i.on{background:var(--acc,#ff4f00);width:18px;border-radius:4px}
+.tourNav{display:flex;justify-content:flex-end;gap:8px}
+.tourBtn{border-color:var(--acc,#ff4f00);color:var(--acc,#ff4f00);font-weight:700}
+.tourInvite{position:fixed;left:24px;bottom:24px;z-index:8000;width:320px;background:#101c2c;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;animation:tourIn .5s ease both}
+.tourInvite span{font-size:13.5px;line-height:1.45;opacity:.9}
+.tourInvite div{display:flex;gap:8px;margin-top:4px}
+.tourInvite .btn:not(.pri){background:transparent;color:#fff;border-color:#ffffff55}
+@keyframes tourIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tourHole,.tourCard{transition:none}.tourInvite{animation:none}}

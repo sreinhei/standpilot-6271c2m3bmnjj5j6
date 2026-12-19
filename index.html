@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StandPilot · Messelogistik</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNSIgZmlsbD0iIzEwMWMyYyIvPgogPHBhdGggZmlsbD0iI2ZmNjQyYiIgZD0iTTcgMTkgMzIgNmwyNSAxMy0xMiA2LTEzLTctMTMgN3YxNWwtMTIgNloiLz4KIDxwYXRoIGZpbGw9IiNmZmFjNTkiIGQ9Im03IDE5IDEyIDZ2MTVMNyA0NloiLz4KIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Im0xMCA0OSAxMi02IDEwIDUgMTMtN1YyOGwxMi02djI1TDMyIDU5WiIvPgogPHBhdGggZmlsbD0iIzVjZTRjNSIgZD0ibTIwIDM5IDIyLTE2LTUgMjEtNS04WiIvPgo8L3N2Zz4=">
+<meta name="claude:search" content="Interaktiver Demonstrator für Messeplaner, Messebauer und Messelogistiker: von der Anfrage über Standanmeldung, Konzept, 3D-Planung, IFC-Hallendaten, Technikbestellungen und Stückliste bis zur Ladeplanung im Lkw, zu Aufbau, Kundenfeedback und Abrechnung mit E-Rechnung. Ein 3D-Messestand wächst Schritt für Schritt, schematisch oder fotorealistisch, während ein Logistik-Zwilling laufend das passende Fahrzeug berechnet. Mit Projektübersicht nach Status, Cockpit für Auslastung und Zahlen, Projekt aus Vorlage, Nutzungsszenarien mit Personen, Varianten, Konzeptpräsentation, Kundenfeedback, Fahrer- und Routenplanung, Montageplanung, Fotos vor Ort und Sprach-Assistent. Ähnlich einem Projekt-Cockpit mit Prozesslandkarte und Ladeplaner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css?v=22">
+<link rel="stylesheet" href="css/workspace.css?v=22">
+<link rel="stylesheet" href="css/business.css?v=22">
+<link rel="stylesheet" href="css/crm.css?v=33">
+<link rel="stylesheet" href="css/nav.css?v=30">
+<link rel="stylesheet" href="css/guide.css?v=32">
+<link rel="stylesheet" href="css/media.css?v=34">
+<link rel="stylesheet" href="css/comm.css?v=34">
+<link rel="stylesheet" href="css/timelapse.css?v=2">
+<link rel="stylesheet" href="css/portal.css?v=1">
+<link rel="stylesheet" href="css/inbox.css?v=1">
+<link rel="stylesheet" href="css/tour.css?v=1"></head>
+<body>
+<header class="top">
+  <a class="home" href="#start" aria-label="StandPilot – zur Startseite" title="Zur Projektübersicht"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <rect width="64" height="64" rx="15" fill="#101c2c"/>
+ <path fill="#ff642b" d="M7 19 32 6l25 13-12 6-13-7-13 7v15l-12 6Z"/>
+ <path fill="#ffac59" d="m7 19 12 6v15L7 46Z"/>
+ <path fill="#fff" d="m10 49 12-6 10 5 13-7V28l12-6v25L32 59Z"/>
+ <path fill="#5ce4c5" d="m20 39 22-16-5 21-5-8Z"/>
+</svg><span><strong>Stand<em>Pilot</em></strong><small>Messelogistik</small></span></a>
+  <div class="projectLabel"><b>Kessler Antriebstechnik</b><small id="fairline"></small></div>
+  <button id="lm" class="lm" title="Auslastung und Reserven anzeigen">
+    <span class="lm-veh" id="lmVeh">Fahrzeug wird berechnet …</span>
+    <span class="lm-bars"><span class="lm-bar"><i id="lmVol"></i></span><span class="lm-bar"><i id="lmKg"></i></span></span>
+    <span class="lm-txt" id="lmTxt"></span>
+  </button>
+</header>
+<nav class="rail" id="rail" aria-label="Prozessschritte"></nav>
+<main class="main" id="main">
+  <section class="panel" id="panel"><p class="loading">Demonstrator wird geladen …</p></section>
+  <section class="stage" id="stage">
+    <div class="vp" id="vp"></div>
+    <div class="vtools" id="vtools"></div>
+    <div class="hud" id="hud"></div>
+    <div class="vload" id="vload">3D-Bibliothek wird geladen …</div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="js/data.js?v=27"></script>
+<script src="js/data2.js?v=22"></script>
+<script src="js/ifc.js?v=22"></script>
+<script src="js/pack.js?v=22"></script>
+<script src="js/scene.js?v=22"></script>
+<script src="js/portfolio.js?v=28"></script>
+<script src="js/studio.js?v=28"></script>
+<script src="js/ops.js?v=28"></script>
+<script src="js/bot.js?v=35"></script>
+<script src="js/planner.js?v=22"></script>
+<script src="js/calendar.js?v=22"></script>
+<script src="js/field.js?v=28"></script>
+<script src="js/corridors.js?v=22"></script>
+<script src="js/hgv.js?v=22"></script>
+<script src="js/traffic.js?v=28"></script>
+<script src="js/splitter.js?v=22"></script>
+<script src="js/sample.js?v=22"></script>
+<script src="js/pdfbundle.js?v=22"></script>
+<script src="js/business.js?v=22"></script>
+<script src="js/intake.js?v=22"></script>
+<script src="js/erechnung.js?v=23"></script>
+<script src="js/crm.js?v=33"></script><script src="js/nav.js?v=32"></script><script src="js/media.js?v=35"></script><script src="js/comm.js?v=39"></script><script src="js/timelapse.js?v=2"></script><script src="js/guide.js?v=37"></script><script src="js/portal.js?v=1"></script><script src="js/inbox.js?v=1"></script><script src="js/tour.js?v=2"></script><script src="js/showcase.js?v=22"></script>
+<script src="js/app.js?v=33"></script>
+</body>
+</html>
+
+
