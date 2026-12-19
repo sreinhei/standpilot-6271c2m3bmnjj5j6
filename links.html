@@ -27,6 +27,14 @@
   a.main .ic{background:var(--acc);color:#fff}
   .tx{flex:1;min-width:0}.tx b{display:block;font-weight:600}.tx span{color:var(--mute);font-size:14px}
   .go{color:var(--mute);font-size:20px}
+  .player{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;margin-bottom:10px}
+  .player video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+  .pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;flex-wrap:wrap}
+  .pbar span{color:var(--mute);font-size:13.5px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
+  .seg button.on{background:var(--acc);color:#fff}
+  p.note{color:var(--mute);font-size:13.5px;margin:14px 0 10px}
   footer{margin-top:28px;color:var(--mute);font-size:12.5px}
 </style>
 </head>
@@ -41,10 +49,28 @@
   <a class="item" href="./"><div class="ic">◱</div><div class="tx"><b>Demo-App frei erkunden</b><span>Ohne Tour, direkt zur Projektübersicht</span></div><div class="go">›</div></a>
 
   <h2>Infovideo · 6:41 Minuten</h2>
-  <a class="item" href="https://github.com/sreinhei/standpilot-6271c2m3bmnjj5j6/releases/download/video-v1/StandPilot-Infovideo.mp4"><div class="ic">⬇</div><div class="tx"><b>Video mit Untertiteln</b><span>MP4 · Full HD · ca. 80 MB</span></div><div class="go">›</div></a>
-  <a class="item" href="https://github.com/sreinhei/standpilot-6271c2m3bmnjj5j6/releases/download/video-v1/StandPilot-Infovideo-ohne-Untertitel.mp4"><div class="ic">⬇</div><div class="tx"><b>Video ohne Untertitel</b><span>MP4 · Full HD · ca. 80 MB</span></div><div class="go">›</div></a>
+  <div class="player">
+    <video id="vid" controls preload="metadata" playsinline poster="video-poster.jpg" src="video/infovideo.mp4"></video>
+    <div class="pbar"><span>Direkt im Browser ansehen</span>
+      <div class="seg" role="group" aria-label="Untertitel">
+        <button type="button" class="on" data-src="video/infovideo.mp4">Mit Untertiteln</button>
+        <button type="button" data-src="video/infovideo-ohne-untertitel.mp4">Ohne Untertitel</button>
+      </div></div>
+  </div>
+  <p class="note">Oder in voller Qualität herunterladen: Das Video wird als MP4-Datei gespeichert und lässt sich danach lokal mit jedem Videoplayer abspielen, auch offline.</p>
+  <a class="item" href="https://github.com/sreinhei/standpilot-6271c2m3bmnjj5j6/releases/download/video-v1/StandPilot-Infovideo.mp4"><div class="ic">⬇</div><div class="tx"><b>Video mit Untertiteln herunterladen</b><span>Download · MP4 · Full HD · ca. 80 MB</span></div><div class="go">›</div></a>
+  <a class="item" href="https://github.com/sreinhei/standpilot-6271c2m3bmnjj5j6/releases/download/video-v1/StandPilot-Infovideo-ohne-Untertitel.mp4"><div class="ic">⬇</div><div class="tx"><b>Video ohne Untertitel herunterladen</b><span>Download · MP4 · Full HD · ca. 80 MB</span></div><div class="go">›</div></a>
 
   <footer>Demo mit Beispieldaten – alle Firmen und Personen sind erfunden. Läuft im Browser, keine Anmeldung nötig.</footer>
 </main>
+<script>
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  const v = document.getElementById('vid'); if (b.classList.contains('on')) return;
+  const t = v.currentTime, play = !v.paused;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  v.src = b.dataset.src;
+  v.addEventListener('loadedmetadata', () => { v.currentTime = t; if (play) v.play(); }, { once: true });
+}));
+</script>
 </body>
 </html>
