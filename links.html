@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>StandPilot · Demo und Infovideo</title>
+<link rel="icon" href="standpilot.svg">
+<style>
+  :root{--bg:#0b1320;--card:#121d2e;--line:#22314a;--ink:#eef2f8;--mute:#93a3bb;--acc:#ff5a1f}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,#1b2b47 0,transparent 60%),var(--bg);color:var(--ink);
+    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 18px}
+  main{width:100%;max-width:640px}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+  .brand img{width:40px;height:40px}
+  .brand b{font-size:20px;letter-spacing:-.01em}.brand b span{color:var(--acc)}
+  .brand small{display:block;color:var(--mute);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--acc)}
+  p.lead{color:var(--mute);margin:0 0 28px}
+  h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:26px 0 10px;font-weight:600}
+  a.item{display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);
+    color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
+  a.item:hover,a.item:focus-visible{border-color:var(--acc);transform:translateY(-1px);outline:none}
+  .ic{flex:none;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:#1c2a40;font-size:19px}
+  a.main .ic{background:var(--acc);color:#fff}
+  .tx{flex:1;min-width:0}.tx b{display:block;font-weight:600}.tx span{color:var(--mute);font-size:14px}
+  .go{color:var(--mute);font-size:20px}
+  footer{margin-top:28px;color:var(--mute);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="standpilot.svg" alt=""><div><b>Stand<span>Pilot</span></b><small>Messelogistik · von der Anfrage bis zur E-Rechnung</small></div></div>
+  <h1>Weniger Excel. <em>Mehr Messe.</em></h1>
+  <p class="lead">Probieren Sie die Demo direkt im Browser aus oder sehen Sie sich das Infovideo an.</p>
+
+  <h2>Demo-App</h2>
+  <a class="item main" href="./?tour=1"><div class="ic">▶</div><div class="tx"><b>Demo mit geführter Tour starten</b><span>Schritt für Schritt durch alle Funktionen</span></div><div class="go">›</div></a>
+  <a class="item" href="./"><div class="ic">◱</div><div class="tx"><b>Demo-App frei erkunden</b><span>Ohne Tour, direkt zur Projektübersicht</span></div><div class="go">›</div></a>
+
+  <h2>Infovideo · 6:41 Minuten</h2>
+  <a class="item" href="https://github.com/sreinhei/standpilot-6271c2m3bmnjj5j6/releases/download/video-v1/StandPilot-Infovideo.mp4"><div class="ic">⬇</div><div class="tx"><b>Video mit Untertiteln</b><span>MP4 · Full HD · ca. 80 MB</span></div><div class="go">›</div></a>
+  <a class="item" href="https://github.com/sreinhei/standpilot-6271c2m3bmnjj5j6/releases/download/video-v1/StandPilot-Infovideo-ohne-Untertitel.mp4"><div class="ic">⬇</div><div class="tx"><b>Video ohne Untertitel</b><span>MP4 · Full HD · ca. 80 MB</span></div><div class="go">›</div></a>
+
+  <footer>Demo mit Beispieldaten – alle Firmen und Personen sind erfunden. Läuft im Browser, keine Anmeldung nötig.</footer>
+</main>
+</body>
+</html>
