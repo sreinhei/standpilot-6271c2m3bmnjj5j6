@@ -460,3 +460,22 @@ svg.map{max-width:380px;display:block;margin:0 auto}
 @media(max-width:850px){.projectLabel{display:none}.home svg{width:34px;height:34px}.home strong{font-size:18px}.home{gap:4px}.top{gap:8px;padding:8px}}
 .top .projectLabel small{color:#d9e3ed;opacity:1}.top .home small{color:#d9e3ed;opacity:1}.loadingPlan .vp{background:var(--card)}
 svg.noModel{display:block;width:100%;height:100%}
+/* Prozessstand je Projekt (Karte) und Tabellenansicht */
+.pproc{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:9px 0 4px}
+.pproc span{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;position:relative}
+.pproc span i{display:block;height:100%;background:var(--pc)}
+.pproc span.now{outline:2px solid var(--pc);outline-offset:1px}
+.pproc span.late{outline:2px solid #d43c3c;outline-offset:1px}
+.pproc span.done i{width:100%!important}
+.pprocTxt{font-size:11.5px}
+.pamp{font-weight:600;color:#1f8a4c}.pamp.bad{color:#d43c3c}
+.ptableWrap{margin-top:4px}
+.ptable{width:100%;border-collapse:collapse;font-size:13px}
+.ptable th{text-align:left;font-weight:600;font-size:12px;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptable td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ptable td small{color:var(--mute)}
+.ptable th.n,.ptable td.n{text-align:right;white-space:nowrap}
+.ptable td.bad{color:#d43c3c;font-weight:600}
+.ptable tbody tr{cursor:pointer}
+.ptable tbody tr:hover,.ptable tbody tr:focus-visible{background:var(--sunk)}
+.ptable td:first-child{white-space:nowrap}

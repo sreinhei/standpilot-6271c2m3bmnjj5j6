@@ -172,7 +172,31 @@ function queueThumbs() {
 }
 
 /* ---------- Startseite ---------- */
-let q = '', fStat = '';
+let q = '', fStat = '', pView = localStorage.getItem('messe-pview') || 'karten';
+/* Prozessstand je Projekt: aus der Prozessinstanz (Schublade) abgeleitet */
+function procOf(p) {
+  const I = A.procInstance ? A.procInstance(p) : null; if (!I) return null;
+  const cur = I.next, ph = cur ? D.PHASES.find(x => x.id === cur.ph) : null;
+  const phases = D.PHASES.map(x => { const rs = I.rows.filter(r => r.s.ph === x.id), d = rs.filter(r => r.done).length;
+    return { ph: x, n: rs.length, d, late: rs.filter(r => r.state === 'late').length, cur: !!(cur && cur.ph === x.id) }; });
+  return { I, cur, ph, phases, pct: Math.round(I.done / D.STEPS.length * 100), late: I.late.length,
+    amp: I.late.length ? ['bad', I.late.length + ' im Verzug'] : cur ? ['ok', 'im Plan'] : ['ok', 'abgeschlossen'],
+    due: cur ? I.rows.find(r => r.s === cur).due : null };
+}
+const ddate = d => d ? String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getFullYear()).slice(2) : '–';
+function procStrip(p) {
+  const R = procOf(p); if (!R) return '';
+  return `<div class="pproc" title="Prozessstand: ${R.I.done} von ${D.STEPS.length} Schritten erledigt">${R.phases.map(x => `<span class="${x.d === x.n ? 'done' : x.cur ? (x.late ? 'late' : 'now') : x.late ? 'late' : ''}" style="--pc:${x.ph.color}" title="${esc(x.ph.name)}: ${x.d}/${x.n}${x.late ? ' · ' + x.late + ' im Verzug' : ''}"><i style="width:${Math.round(x.d / x.n * 100)}%"></i></span>`).join('')}</div>
+  <div class="pmeta pprocTxt"><span>${R.cur ? esc(R.ph.name) + ' · Schritt ' + (D.STEPS.indexOf(R.cur) + 1) + '/' + D.STEPS.length : 'Prozess abgeschlossen'}</span><span class="pamp ${R.amp[0]}">${esc(R.amp[1])}</span></div>`;
+}
+function projTable(list) {
+  const stName = id => (D.STATUS.find(s => s[0] === id) || [, id])[1];
+  const rows = list.map(p => { const m = metrics(p), f = m.f, R = procOf(p);
+    return `<tr data-act="popen" data-pid="${esc(p.id)}" tabindex="0"><td>${esc(p.id)}</td><td><b>${esc(p.customer)}</b></td><td>${esc(f.name)}<br><small>${esc(D.CITIES[f.city][0])}</small></td><td>${fdate(f.start)}</td><td>${esc(stName(p.status))}</td>
+    <td>${R && R.cur ? esc(R.ph.name) : 'abgeschlossen'}</td><td>${R && R.cur ? esc(R.cur.title) : '–'}</td><td>${R && R.cur ? ddate(R.due) : '–'}</td><td class="n">${R ? R.I.done + '/' + D.STEPS.length : '–'}</td><td class="n">${R ? R.pct + ' %' : '–'}</td>
+    <td class="${R && R.late ? 'bad' : ''}">${R ? esc(R.amp[1]) : '–'}</td><td>${esc(m.veh)}</td><td class="n">${p.offer ? eur(p.offer) : 'Budget ' + eur(p.budget)}</td></tr>`; }).join('');
+  return `<div class="scroll ptableWrap"><table class="ptable"><thead><tr><th>Projekt</th><th>Kunde</th><th>Messe</th><th>Messebeginn</th><th>Status</th><th>Phase</th><th>Aktueller Schritt</th><th>Soll bis</th><th class="n">Schritte</th><th class="n">Fortschritt</th><th>Ampel</th><th>Fahrzeug</th><th class="n">Auftragswert</th></tr></thead><tbody>${rows || '<tr><td colspan="13" class="note">Keine Projekte</td></tr>'}</tbody></table></div>`;
+}
 function nextStepOf(p, m) { const s = D.STEPS.find(x => !m.st.done[x.id]); return s ? s.title : 'abgeschlossen'; }
 function card(p) {
   const m = metrics(p), f = m.f, st = D.STATUS.find(s => s[0] === p.status);
@@ -187,7 +211,7 @@ function card(p) {
     <div class="pbody"><div class="row" style="justify-content:space-between"><small>${esc(p.id)} · ${esc(p.type)} ${nf(p.W)} × ${nf(p.D)} m</small>${p.status === 'fertig' ? `<span class="stars" aria-label="Bewertung ${nf(p.rating, 1)} von 5">★ ${nf(p.rating, 1)}</span>` : p.status === 'neu' ? `<span class="tag">${nf(p.prob * 100)} % Chance</span>` : ''}</div>
     <h3>${esc(p.customer)}</h3><p class="pdesc">${esc(p.short)}</p>
     <div class="pmeta"><span>${esc(f.name)}</span><span>${esc(D.CITIES[f.city][0])} · ${fdate(f.start)}</span></div>
-    <div class="pprog"><i style="width:${prog}%"></i></div>
+    ${procStrip(p) || `<div class="pprog"><i style="width:${prog}%"></i></div>`}
     <div class="pmeta"><span>${p.status === 'fertig' ? 'Abgerechnet' : 'Nächster Schritt: ' + esc(nextStepOf(p, m))}</span><span>${p.offer ? eur(p.offer) : 'Budget ' + eur(p.budget)}</span></div>
     <div class="row" style="gap:6px;margin-top:6px"><span class="tag">${esc(m.veh)}</span>${alert.join('')}</div>
     <div class="row pact"><button class="btn sm pri" data-act="popen" data-pid="${esc(p.id)}">Öffnen</button><button class="btn sm" data-act="ptpl" data-pid="${esc(p.id)}">Als Vorlage</button></div></div>
@@ -206,8 +230,9 @@ P.start = () => {
     <div><b>${nf(fin.reduce((s, p) => s + (p.offer - p.costAct) / p.offer, 0) / fin.length * 100, 1)} %</b><small>Ø Deckungsbeitrag abgeschlossen</small></div><div><b>★ ${nf(fin.reduce((s, p) => s + p.rating, 0) / fin.length, 1)}</b><small>Ø Kundenbewertung</small></div></div></div>
   <div class="row filt"><label class="f" style="flex:1;min-width:220px"><span>Suchen</span><input type="search" id="psearch" value="${esc(q)}" placeholder="Kunde, Messe, Stadt, Projektnummer …" data-xk="psearch"></label>
     <div class="seg" role="group" aria-label="Status filtern"><button data-act="pstat" data-s="" class="${!fStat ? 'on' : ''}">Alle</button>${D.STATUS.map(s => `<button data-act="pstat" data-s="${s[0]}" class="${fStat === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>
-    <button class="btn sm" data-act="rethumb" title="3D-Vorschauen neu rendern">Vorschauen neu rendern</button></div>
-  <div class="kanban">${D.STATUS.map(([id, name, col]) => { const l = all.filter(p => p.status === id && match(p)); return `<section class="kcol" style="--sc:${col}"><h2><i></i>${name} <small>${l.length}</small></h2>${l.map(card).join('') || '<p class="note">Keine Projekte</p>'}</section>`; }).join('')}</div>
+    <div class="seg" role="group" aria-label="Ansicht"><button data-act="pview" data-v="karten" class="${pView !== 'tabelle' ? 'on' : ''}" title="Karten mit 3D-Vorschau und grafischem Prozessstand">▦ Karten</button><button data-act="pview" data-v="tabelle" class="${pView === 'tabelle' ? 'on' : ''}" title="Kompakte Tabelle ohne Grafiken, sortiert nach Messebeginn">☰ Tabelle</button></div>
+    ${pView !== 'tabelle' ? '<button class="btn sm" data-act="rethumb" title="3D-Vorschauen neu rendern">Vorschauen neu rendern</button>' : ''}</div>
+  ${pView === 'tabelle' ? projTable(all.filter(match).sort((a, b) => fairOf(a).start.localeCompare(fairOf(b).start))) : `<div class="kanban">${D.STATUS.map(([id, name, col]) => { const l = all.filter(p => p.status === id && match(p)); return `<section class="kcol" style="--sc:${col}"><h2><i></i>${name} <small>${l.length}</small></h2>${l.map(card).join('') || '<p class="note">Keine Projekte</p>'}</section>`; }).join('')}</div>`}
   <p class="note">Alle Kunden, Messen, Personen und Zahlen sind erfunden (Demo-Datum ${fdate(D.TODAY)}). Vorschaubilder werden im Browser aus dem jeweiligen 3D-Modell gerendert.</p>`;
 };
 
@@ -407,6 +432,7 @@ A.newFromTemplate = (tplId, text) => { npInit(tplId); if (text) NP.text = text; 
 HOOK.act.popen = b => { open(b.dataset.pid, b.dataset.step); };
 HOOK.act.ptpl = (b, e) => { e.stopPropagation(); npInit(b.dataset.pid); location.hash = 'neu'; if (A.S.step === 'neu') A.renderPanel(); };
 HOOK.act.pstat = b => { fStat = b.dataset.s; A.renderPanel(); };
+HOOK.act.pview = b => { pView = b.dataset.v; localStorage.setItem('messe-pview', pView); A.renderPanel(); };
 HOOK.act.rethumb = () => { thumbs = {}; saveThumbs(); A.renderPanel(); };
 HOOK.act.nptpl = b => { const keep = NP ? { customer: NP.customer, name: NP.name, text: NP.text } : {}; npInit(b.dataset.pid); Object.assign(NP, keep); A.renderPanel(); };
 HOOK.act.npx = b => { NP.text = (NP.text ? NP.text + ', ' : '') + b.dataset.t; A.renderPanel(); };

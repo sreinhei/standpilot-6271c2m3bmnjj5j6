@@ -208,6 +208,7 @@ function instance(p) {
   });
   return { p, f, fs, rows, next, done: rows.filter(r => r.done).length, late: rows.filter(r => r.state === 'late') };
 }
+A.procInstance = instance;
 function prozess() {
   const P0 = dproj(), sel = '';
   if (!P0) return needP('Fortschritt, Soll-Termine und Verzug');
