@@ -55,7 +55,7 @@ body:not(.inProject) .rail{display:none}
 @media(max-width:850px){#rail .nph b{display:none}#rail .nph{grid-template-columns:1fr}#rail .nph.on b{display:block}#rail .nph.on{flex:3}#rail .npn .nnx{font-size:0;padding:0 11px}#rail .npn .nnx::after{content:'›';font-size:18px}}
 
 /* Befehlspalette */
-.cmdk{position:fixed;inset:0;z-index:1000;background:#0b121c8c;backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
+.cmdk{position:fixed;inset:0;z-index:9500;background:#0b121c8c;backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
 .cmdk[hidden]{display:none}
 .cmdkBox{width:min(640px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px #0006;overflow:hidden;display:flex;flex-direction:column;max-height:70vh;animation:cmdkIn .14s ease-out}
 @keyframes cmdkIn{from{opacity:0;transform:translateY(-8px) scale(.98)}}

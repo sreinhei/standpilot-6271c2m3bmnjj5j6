@@ -67,7 +67,7 @@ D.ROUTES = {
 
 /* ---------- Messen (fiktive Namen, reale Messeplätze) ---------- */
 D.FAIRS = {
-  motiontec:{ name:'MOTION.TEC 2027', venue:'Messezentrum Nürnberg', city:'nuernberg', start:'2027-11-23', end:'2027-11-25', aufbau:'2027-11-19', abbauEnd:'2027-11-27', hall:'7A' },
+  motiontec:{ name:'MOTION.TEC 2027', venue:'Messezentrum Nürnberg', city:'nuernberg', start:'2027-09-07', end:'2027-09-09', aufbau:'2027-09-03', abbauEnd:'2027-09-11', hall:'7A' },
   medtec26:{ name:'MEDTEC FORUM 2026', venue:'Messe Stuttgart', city:'stuttgart', start:'2026-10-13', end:'2026-10-15', aufbau:'2026-10-09', abbauEnd:'2026-10-17', hall:'5' },
   fluid26:{ name:'FLUIDTECH 2026', venue:'Messe Frankfurt', city:'frankfurt', start:'2026-11-17', end:'2026-11-20', aufbau:'2026-11-12', abbauEnd:'2026-11-22', hall:'11.1' },
   food27:{ name:'FOODEXPO 2027', venue:'Koelnmesse', city:'koeln', start:'2027-02-16', end:'2027-02-19', aufbau:'2027-02-11', abbauEnd:'2027-02-21', hall:'4.2' },
@@ -83,7 +83,7 @@ D.FAIRS = {
    status: neu | planung | abwicklung | fertig. drop/add verändern das Grundlayout, scale passt es an die Fläche an. */
 D.PROJECTS = [
   { id:'P-2027-118', customer:'Kessler Antriebstechnik GmbH', short:'Eckstand mit laufendem Getriebemotor, Lounge und Kaffeebar. Fernwirkung über Logo-Pylon.', status:'planung', fair:'motiontec', W:10, D:8, type:'Eckstand',
-    brand:{ name:'KESSLER', sub:'Antriebstechnik', c1:'#123c8c', c2:'#f2b705', logo:1 }, budget:95000, offer:98400, costPlan:79800, costAct:6200, prob:1, pl:'Mara Lindqvist', main:true, step:'konzept' },
+    brand:{ name:'KESSLER', sub:'Antriebstechnik', c1:'#123c8c', c2:'#f2b705', logo:1 }, budget:95000, offer:98400, costPlan:79800, costAct:6200, prob:1, pl:'Mara Lindqvist', main:true, step:'branding' },
   { id:'P-2026-091', customer:'Brandt Medizintechnik AG', short:'Reihenstand mit Produktinseln für OP-Leuchten, ruhige Beratungsplätze, Hygiene-Weißtöne.', status:'fertig', fair:'medtec26', W:8, D:5, type:'Reihenstand',
     brand:{ name:'BRANDT', sub:'Medizintechnik', c1:'#0f7c8a', c2:'#e8eef0', logo:2 }, budget:54000, offer:52800, costPlan:43100, costAct:44950, pl:'Jonas Weber', drop:['ledwand','bar','pylon','traverse','lounge','pflanze'], add:['display','stehtisch'],
     rating:4.6, nps:62, feedback:['Beratungsplätze zu nah am Gang, wurden aber gut genutzt','Aufbau 3 h früher fertig als geplant','Licht auf den Exponaten hervorragend'], lessons:['Reihenstand: Besprechung mind. 2 m vom Gang','Weiße Grafik früher drucken (Farbabgleich)'] },
@@ -94,7 +94,7 @@ D.PROJECTS = [
     brand:{ name:'VELA', sub:'Food Ingredients', c1:'#7a1f3d', c2:'#f4b942', logo:2 }, budget:72000, offer:74900, costPlan:60100, costAct:58700, pl:'Deniz Aksoy', drop:['exponat','traverse','lounge','ledwand'], add:['bar','stehtisch','stehtisch'],
     rating:4.8, nps:71, feedback:['Showküche war Publikumsmagnet','Wasseranschluss perfekt platziert','Abbau 1 h schneller dank Packliste'], lessons:['Kühlgeräte 24-h-Strom immer separat bestellen'] },
   { id:'P-2027-097', customer:'Hollmann Robotics SE', short:'Inselstand mit zwei Roboterzellen, Live-Demo und Besprechungsgruppen.', status:'abwicklung', fair:'smart27', W:14, D:10, type:'Inselstand',
-    brand:{ name:'HOLLMANN', sub:'Robotics', c1:'#1b1b1f', c2:'#ff3d2e', logo:0 }, budget:185000, offer:192000, costPlan:151000, costAct:96400, pl:'Jonas Weber', add:['exponat','tisch','display','stehtisch'], step:'logistik' },
+    brand:{ name:'HOLLMANN', sub:'Robotics', c1:'#1b1b1f', c2:'#ff3d2e', logo:0 }, budget:185000, offer:192000, costPlan:151000, costAct:96400, pl:'Jonas Weber', add:['exponat','tisch','display','stehtisch'], step:'ablauf' },
   { id:'P-2027-103', customer:'Sanova Laborsysteme', short:'Eckstand mit Laborproben, Wasseranschluss und digitalen Infotafeln.', status:'abwicklung', fair:'lab27', W:8, D:6, type:'Eckstand',
     brand:{ name:'SANOVA', sub:'Laborsysteme', c1:'#2a6f3e', c2:'#cde7d3', logo:1 }, budget:61000, offer:63800, costPlan:51200, costAct:21900, pl:'Deniz Aksoy', drop:['pylon','lounge','traverse','ledwand'], add:['display'], step:'bestellung' },
   { id:'P-2027-121', customer:'Agrimax Landtechnik', short:'Freigelände-naher Hallenstand mit Traktormodell und Kundenlounge.', status:'planung', fair:'agrar27', W:16, D:12, type:'Kopfstand',

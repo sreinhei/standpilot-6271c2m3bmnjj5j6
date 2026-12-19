@@ -85,6 +85,7 @@ function persistCur() { if (A.S.pid) { store.states[A.S.pid] = JSON.parse(JSON.s
 A.persistCur = persistCur;
 function open(id, step) {
   const p = proj(id); if (!p) return;
+  (A.HOOK.beforeSwitch || []).forEach(f => { try { f(); } catch (e) {} });
   persistCur();
   A.S = stateOf(p); A.renders = []; A.lastVeh = null; A.HALL = null; A.resetHist();
   applyFair(p);
@@ -97,6 +98,13 @@ function open(id, step) {
 }
 A.openProject = open;
 
+/* Datenstand 2: MOTION.TEC im September (Kessler bei Grafik & Branding), Hollmann im Ablauf → alte Zustände neu aufsetzen */
+const DATA_V = 3, MOVED = D.PROJECTS.map(p => p.id);   // alle Beispielprojekte, selbst angelegte bleiben
+if ((store.v || 1) < DATA_V) {
+  MOVED.forEach(id => { delete store.states[id]; delete thumbs[id]; });
+  store.v = DATA_V; save(); saveThumbs();
+  if (!A.S.pid || MOVED.includes(A.S.pid)) { const p = proj(A.S.pid || MAIN); A.S = seed(p); A.keep(); }
+}
 HOOK.start = () => {
   if (!A.S.pid) A.S.pid = MAIN;
   const p = proj(A.S.pid) || proj(MAIN); applyFair(p);
@@ -125,7 +133,15 @@ function iso(st, w = 300, h = 180) {
   return o + '</svg>';
 }
 A.iso = iso;
-function preview(p) { return thumbs[p.id] ? `<img src="${thumbs[p.id]}" alt="3D-Vorschau ${esc(p.customer)}">` : iso(metrics(p).st); }
+function noModel(p) {
+  const W = p.W, Dd = p.D, s = Math.min(150 / W, 90 / Dd), w = W * s, d = Dd * s, x = 160 - w / 2, y = 92 - d / 2, c = p.brand?.c1 || '#ff4f00';
+  return `<svg class="noModel" viewBox="0 0 320 184" role="img" aria-label="Noch kein 3D-Modell"><rect width="320" height="184" fill="#eef1f5"/>
+  <g stroke="#b8c2cf" stroke-width="1">${Array.from({ length: 17 }, (_, i) => `<line x1="${i * 20}" y1="0" x2="${i * 20}" y2="184"/>`).join('')}${Array.from({ length: 10 }, (_, i) => `<line x1="0" y1="${i * 20}" x2="320" y2="${i * 20}"/>`).join('')}</g>
+  <rect x="${x}" y="${y}" width="${w}" height="${d}" fill="#fff" stroke="${esc(c)}" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="160" y="${y + d / 2 - 4}" text-anchor="middle" font-size="13" font-weight="700" fill="#33404f">${W} × ${Dd} m · ${esc(p.type)}</text>
+  <text x="160" y="${y + d / 2 + 14}" text-anchor="middle" font-size="11" fill="#667">3D-Modell folgt im Schritt 3D-Grobplan</text></svg>`;
+}
+function preview(p) { const st = p.id === A.S.pid ? A.S : stateOf(p); if (!st.modelled) return noModel(p); return thumbs[p.id] ? `<img src="${thumbs[p.id]}" alt="3D-Vorschau ${esc(p.customer)}">` : iso(metrics(p).st); }
 function standSpec(st, foto = true) {
   return { view: 'stand',brand:st.brand,layoutType:st.layoutType, W: st.stand.W, D: st.stand.D, mode: foto ? 'foto' : 'schema', dark: A.dark(), evening: false, show: {}, podest: st.podest, cabin: st.cabin,
     items: st.items.map(({ appear, ...i }) => ({ ...i, c1: st.brand.c1, c2: st.brand.c2, state: 'ok' })), brandFn: A.brandDraw, cam: 'iso' };
@@ -145,7 +161,7 @@ A.renderState = renderState;
 let thumbQ = [];
 function queueThumbs() {
   if (!A.V || thumbQ.length) return;
-  thumbQ = projects().filter(p => !thumbs[p.id]).map(p => p.id);
+  thumbQ = projects().filter(p => !thumbs[p.id] && (p.id === A.S.pid ? A.S : stateOf(p)).modelled).map(p => p.id);
   const next = () => {
     if (!thumbQ.length || !['start', 'neu'].includes(A.S.step)) { thumbQ = []; return; }
     const id = thumbQ.shift(), p = proj(id);

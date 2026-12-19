@@ -85,7 +85,7 @@ const points = p => {
 };
 
 /* ---------- Reiter „Team“ ---------- */
-let filt = 'Alle', q = '', insp = null;
+let filt = 'Alle', q = '', insp = null, wasIn = false;
 function listHTML(p) {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean);
   const ev = events(p).filter(e => (filt === 'Alle' || e.type === filt) && w.every(x => (e.title + ' ' + e.sum + ' ' + e.body + ' ' + e.who.join(' ')).toLowerCase().includes(x)));
@@ -94,10 +94,15 @@ function listHTML(p) {
   <pre class="cmBody">${esc(e.body)}</pre>${e.pts.length ? `<ul class="cmPts">${e.pts.map(x => `<li class="${x.t}"><span>${x.t}</span>${esc(x.x)} <small>· ${esc(x.who)}</small></li>`).join('')}</ul>` : ''}<small class="cmSrc">Quelle: ${e.src === 'Brain' ? 'Brain (Beispieldaten)' : esc(e.src)}</small></details>`).join('');
 }
 function view() {
-  const list = A.projects(); if (!insp || !list.some(x => x.id === insp)) insp = A.cur().id;
+  const inP = document.body.classList.contains('inProject'), list = A.projects();
+  if (inP) insp = A.cur().id; else { if (wasIn) insp = null; if (insp && !list.some(x => x.id === insp)) insp = null; }
+  wasIn = inP;
+  const sel = inP ? `<div class="gdSel gdFix"><small>Projekt</small><b>${esc(A.cur().customer)} · ${esc(A.cur().id)}</b></div>`
+    : `<label class="gdSel">Projekt<select id="cmProj"><option value="" ${insp ? '' : 'selected'} disabled>Projekt wählen …</option>${list.map(x => `<option value="${esc(x.id)}" ${x.id === insp ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>`;
+  if (!insp) return sel + `<p class="gdEmpty">Wählen Sie ein Projekt, um Team, offene Punkte und Kommunikation zu sehen.</p>`;
   const p = list.find(x => x.id === insp), T = team(p), P = points(p).filter(x => x.t !== 'Entscheidung' && !x.done);
   const person = m => `<li><small>${esc(m.role)}</small><span>${esc(m.name)}</span>${m.mail ? `<a href="mailto:${esc(m.mail)}" title="${esc(m.mail)}">${TY['E-Mail']}</a>` : ''}${m.tel ? `<a href="tel:${esc(m.tel.replace(/\s/g, ''))}" title="${esc(m.tel)}">${TY.Telefonat}</a>` : ''}</li>`;
-  return `<label class="gdSel">Projekt<select id="cmProj">${list.map(x => `<option value="${esc(x.id)}" ${x.id === insp ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>
+  return sel + `
   <div class="cmTeam"><div><h4>Projektteam</h4><ul>${T.intern.map(person).join('')}</ul></div><div><h4>Beim Kunden</h4><ul>${T.kunde.map(person).join('')}</ul></div></div>
   <h4>Offene Zusagen und Punkte</h4>${P.length ? `<ul class="cmOpen">${P.map(x => `<li><label><input type="checkbox" data-cmdone="${esc(x.k)}"><span class="cmT ${x.t}">${x.t}</span>${esc(x.x)}</label><small>${esc(x.who)} · aus „${esc(x.src)}“ · ${fdt(x.d)}</small></li>`).join('')}</ul>` : '<p class="gdSmall">Nichts offen.</p>'}
   <h4 class="cmH">Kommunikation <span class="cmBrain">Brain · Beispieldaten</span></h4>

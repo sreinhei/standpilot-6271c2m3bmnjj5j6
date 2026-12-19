@@ -213,11 +213,13 @@ function restoreFields(z) {
   S.loadStep = z.loadStep; S.aufT = z.aufT; S.done = z.done; S.modelled = z.modelled; S.sel = z.sel; S.loadIdx = z.loadIdx; S.pinMode = z.pinMode;
 }
 function onKey(e) {
+  if (document.querySelector('#cmdk:not([hidden])')) return;
   if (!T) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
   if ((e.key === ' ' || e.key === 'k') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input:not([type=range]),textarea,select,button,[contenteditable]')) { e.preventDefault(); e.stopImmediatePropagation(); toggle(); }
 }
-function onUnload() { if (!T) return; const z = T.snap; restoreFields(z); z.S.step = z.step; A.keep(); }
+function onUnload() { if (!T) return; const z = T.snap; restoreFields(z); z.S.step = z.step; history.replaceState(null, '', z.hash || '#' + z.step); A.keep(); }
+(A.HOOK.beforeSwitch = A.HOOK.beforeSwitch || []).push(() => close());
 function open(opts = {}) {
   if (T) { if (opts.play) play(); return A.timelapse; }
   const p = A.cur ? A.cur() : null;

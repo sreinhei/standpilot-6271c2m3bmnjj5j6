@@ -1,5 +1,5 @@
 /* Geführte Demo-Tour: 5-Minuten-Geschichte von der Anfrage bis zur E-Rechnung.
-   Start: Knopf auf der Projektübersicht, Strg+K „Tour“, oder Link mit #tour. */
+   Start: Knopf auf der Projektübersicht, Strg+K „Tour“, oder Link mit ?tour=1. */
 (window.EXT = window.EXT || []).push(A => {
 const { $, esc, HOOK } = A, D = window.D;
 const MAIN = () => (A.projects().find(p => p.main) || A.projects()[0]).id;
@@ -12,11 +12,12 @@ const STEPS = [
   { t: 'Willkommen bei StandPilot', x: 'In fünf Minuten von der Kundenanfrage bis zur E-Rechnung: ein 3D-Stand, der mitrechnet, ein Logistik-Zwilling, ein „Brain“ für die Kommunikation und ein Kundenportal. Alle Daten sind Beispiele.', pre: () => goStep('start') },
   { t: 'Alle Projekte auf einen Blick', x: 'Zehn Messeprojekte nach Status, jedes mit 3D-Vorschau, nächstem Schritt und Fahrzeug. Oben die Bereiche, die Zähler zeigen, wo etwas wartet: offene Angebote und überfällige Rechnungen.', el: '#gnav' },
   { t: 'Eine Anfrage kommt herein', x: '„+ Anfrage einlesen“ wertet eine Kunden-E-Mail oder ein PDF aus: Messe, Fläche, Budget und Exponat werden erkannt und als neues Projekt angelegt.', el: () => [...document.querySelectorAll('#panel .btn.pri')].find(b => /Anfrage/.test(b.textContent)) },
-  { t: 'Der Stand entsteht in 3D', x: 'Das Projekt Kessler auf der MOTION.TEC. Jedes Bauteil im Modell hat Maße, Gewicht, Strombedarf und Preis. Ziehen, drehen, hinzufügen – alles rechnet sofort mit.', pre: () => goStep('grob', MAIN()), el: '#stage' },
+  { t: 'Der Stand entsteht in 3D', x: 'Kessler Antriebstechnik auf der MOTION.TEC im September – Konzept und 3D-Grobplan sind fertig, gerade läuft das Branding. Jedes Bauteil im Modell hat Maße, Gewicht, Strombedarf und Preis. Ziehen, drehen, hinzufügen – alles rechnet sofort mit.', pre: () => goStep('grob', MAIN()), el: '#stage' },
+  { t: 'Vom Schema zum Foto', x: 'Für die Planung reicht das Schema. Für den Kunden schalten Sie auf Foto: Materialien, Licht und Schatten – dasselbe Modell, nur anders gezeigt. Danach geht es zurück ins Schema.', pre: async () => { await goStep('foto', MAIN()); await wait(300); document.querySelector('#vtools [data-mode="schema"]')?.click(); await wait(1100); document.querySelector('#vtools [data-mode="foto"]')?.click(); await wait(300); }, el: '#stage', post: () => { document.querySelector('#vtools [data-mode="schema"]')?.click(); } },
   { t: 'Der Logistik-Zwilling', x: 'Oben rechts steht immer das passende Fahrzeug mit Auslastung nach Volumen und Gewicht. Wird der Stand größer, kippt die Anzeige in den nächsten Lkw – mit Hinweis.', el: '#lm' },
   { t: 'Das Brain fragt zurück', x: 'Eine neue Kunden-Mail mit Änderungswünschen. Das Brain erkennt die Wünsche, übersetzt sie ins 3D-Modell und zeigt die Folgen für Fahrzeug, Kosten und Aufbauzeit – inklusive Antwortentwurf.', pre: async () => { if (A.inbox?.open) { A.inbox.open(); await wait(400); } }, el: () => document.querySelector('.ibxCard'), post: () => A.inbox?.close?.() },
-  { t: 'Beladung Stück für Stück', x: 'Die Ladeplanung packt alle Packstücke nach Gewicht, Entladereihenfolge und Schwerpunkt. Die Beladung lässt sich abspielen – so sieht die Crew vorab, was zuerst raus muss.', pre: async () => { await goStep('logistik', MAIN()); await wait(300); document.querySelector('#panel [data-act="play"]')?.click(); }, el: '#stage' },
-  { t: 'Das ganze Projekt im Zeitraffer', x: 'Von der Anfrage bis zum Abbau: Der Stand wächst, der Lkw wird beladen, der Aufbau läuft ab, und die Kommunikation mit dem Kunden läuft als Ticker mit.', pre: async () => { if (A.timelapse?.open) { A.timelapse.open(); await wait(300); A.timelapse.play?.(); } }, el: () => document.querySelector('#tl .tl-bar'), post: () => A.timelapse?.close?.() },
+  { t: 'Beladung Stück für Stück', x: 'Hollmann Robotics, Messe in vier Wochen: Die Ladeplanung packt alle Packstücke nach Gewicht, Entladereihenfolge und Schwerpunkt. Die Beladung lässt sich abspielen – so sieht die Crew vorab, was zuerst raus muss.', pre: async () => { await goStep('logistik', 'P-2027-097'); await wait(300); document.querySelector('#panel [data-act="play"]')?.click(); }, el: '#stage' },
+  { t: 'Das ganze Projekt im Zeitraffer', x: 'Von der Anfrage bis zum Abbau: Der Stand wächst, der Lkw wird beladen, der Aufbau läuft ab, und die Kommunikation mit dem Kunden läuft als Ticker mit.', pre: async () => { await goStep('grob', MAIN()); if (A.timelapse?.open) { A.timelapse.open(); await wait(300); A.timelapse.play?.(); } }, el: () => document.querySelector('#tl .tl-bar'), post: () => A.timelapse?.close?.() },
   { t: 'Was der Kunde sieht', x: 'Das Kundenportal im Design des Kunden: Renderings kommentieren, den Entwurf freigeben, Logos hochladen, Angebot und E-Rechnung abrufen. Jede Aktion landet in der Projekthistorie.', pre: async () => { await goStep('freigabe', MAIN()); if (A.portal?.open) { A.portal.open(); await wait(400); } }, el: () => document.querySelector('.ptHead') || document.querySelector('.ptOv'), post: () => A.portal?.close?.() },
   { t: 'Angebot, Rechnung, E-Rechnung', x: 'Angebote entstehen aus dem 3D-Modell, Rechnungen aus dem Angebot. Beim Festschreiben prüft StandPilot die Pflichtangaben und erzeugt die XRechnung (EN 16931) – mit Zahlungen, Mahnstufen und Storno.', pre: () => goStep('rechnungen'), el: () => [...document.querySelectorAll('#panel .btn')].find(b => /XRechnung/.test(b.textContent)) || '#panel' },
   { t: 'Status jederzeit im Blick', x: 'Die Schublade rechts zeigt die Prozessinstanz jedes Projekts mit Soll-Terminen und Verzugsampel, das Team mit Gesprächshistorie, Medien, Notizen und Hilfe.', pre: async () => { A.openDrawer?.('prozess'); await wait(350); }, el: '#gdraw', post: () => document.querySelector('#gdClose')?.click() },
@@ -62,11 +63,11 @@ async function show(n) {
   card.querySelector('[data-tour="prev"]').disabled = i === 0;
   card.querySelector('[data-tour="next"]').textContent = i === STEPS.length - 1 ? 'Tour beenden' : 'Weiter';
   ov.hidden = false; place();
-  card.querySelector('[data-tour="next"]').focus({ preventScroll: true });
+  if (!A.timelapse?.active) card.querySelector('[data-tour="next"]').focus({ preventScroll: true });
   } catch (e) { console.warn('Tour', e); } finally { busy = false; card.classList.remove('busy'); }
 }
 async function start() { closeAll(); i = -1; cur = null; ov.hidden = false; await show(0); try { localStorage.setItem('messe-tour-seen', '1'); } catch (e) {} $('#tourInvite')?.remove(); }
-async function end() { try { await cur?.post?.(); } catch (e) {} cur = null; ov.hidden = true; i = -1; if (location.hash === '#tour') location.hash = 'start'; }
+async function end() { try { await cur?.post?.(); } catch (e) {} cur = null; ov.hidden = true; i = -1; if (location.hash === '#guided-tour') location.hash = 'start'; }
 card.addEventListener('click', e => { const b = e.target.closest('[data-tour]'); if (!b) return; const k = b.dataset.tour; if (k === 'end') end(); else if (k === 'prev') show(i - 1); else if (i === STEPS.length - 1) end(); else show(i + 1); });
 addEventListener('keydown', e => { if (ov.hidden) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); end(); } else if (e.key === 'ArrowRight' && !e.target.matches?.('input,textarea')) { e.preventDefault(); show(i + 1); } else if (e.key === 'ArrowLeft' && !e.target.matches?.('input,textarea')) { e.preventDefault(); show(i - 1); } }, true);
 addEventListener('resize', () => requestAnimationFrame(place));
@@ -83,7 +84,7 @@ document.addEventListener('click', e => { if (e.target.closest('#tourBtn, [data-
 A.tour = { start, end };
 /* Link mit #tour startet die Tour direkt; beim ersten Besuch eine Einladung */
 setTimeout(() => {
-  if (location.hash === '#tour') { start(); return; }
+  if (location.hash === '#guided-tour' || /[?&]tour=1/.test(location.search)) { start(); return; }
   let seen = '1'; try { seen = localStorage.getItem('messe-tour-seen'); } catch (e) {}
   if (!seen && A.S.step === 'start') document.body.insertAdjacentHTML('beforeend', `<div class="tourInvite" id="tourInvite" role="dialog" aria-label="Tour"><b>Zum ersten Mal hier?</b><span>Die geführte Tour zeigt in 5 Minuten den Weg von der Anfrage bis zur E-Rechnung.</span><div><button class="btn sm pri" data-act="tourStart">Tour starten</button><button class="btn sm" onclick="this.closest('.tourInvite').remove();try{localStorage.setItem('messe-tour-seen','1')}catch(e){}">Später</button></div></div>`);
 }, 1500);

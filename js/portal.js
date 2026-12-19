@@ -289,7 +289,7 @@ document.addEventListener('change', async e => {
   A.toast(`<b>Neues Logo gespeichert</b> in der Kundenakte von ${esc(c.name)}. Der 3D-Stand zeigt es sofort${st.brandOwn ? '' : ', auch alle weiteren Projekte erben es'}.`);
 });
 document.addEventListener('keydown', e => {
-  if (!ov || ov.hidden || e.key !== 'Escape') return;
+  if (!ov || ov.hidden || e.key !== 'Escape' || document.querySelector('#cmdk:not([hidden])')) return;
   e.stopImmediatePropagation(); e.preventDefault();
   if (draft) { draft = null; paintStand(); if (lb) paintLb(); return; }
   if (lb) { lb = false; paintLb(); paintStand(); return; }

@@ -5,8 +5,8 @@ window.D = (() => {
 const FAIR = {
   name: 'MOTION.TEC 2027',
   venue: 'Messezentrum Nürnberg',
-  start: '2027-11-23', end: '2027-11-25',
-  aufbau: '2027-11-19', abbauEnd: '2027-11-27',
+  start: '2027-09-07', end: '2027-09-09',
+  aufbau: '2027-09-03', abbauEnd: '2027-09-11',
   hall: '7A', distanceKm: 230, depot: 'Werkstatt Darmstadt'
 };
 
@@ -174,26 +174,26 @@ const SERV = [
 const POWER_TIERS = [3,6,10,15,20,30]; // kW
 const POWER_PRICE = { 3:310, 6:440, 10:620, 15:830, 20:1040, 30:1390 };
 
-const MAIL = `Von: Julia Brenner <j.brenner@kessler-antriebe.example>
+const MAIL = `Von: Dr. Petra Halbach <petra.halbach@kessler-antriebe.example>
 Betreff: Anfrage Messestand MOTION.TEC 2027 Nürnberg
 
 Guten Tag,
 
-wir planen unseren Auftritt auf der MOTION.TEC vom 23. bis 25. November 2027 in Nürnberg. Wir möchten unseren neuen Getriebemotor KX-400 live zeigen (ca. 850 kg, braucht 400 V) und haben an allen drei Tagen viele Kundentermine – wir rechnen mit 2 bis 3 parallelen Gesprächen.
+wir planen unseren Auftritt auf der MOTION.TEC vom 7. bis 9. September 2027 in Nürnberg. Wir möchten unseren neuen Getriebemotor KX-400 live zeigen (ca. 850 kg, braucht 400 V) und haben an allen drei Tagen viele Kundentermine – wir rechnen mit 2 bis 3 parallelen Gesprächen.
 
 Gewünscht ist ein offener Eckstand mit rund 80 m², gut sichtbarem Logo von weitem, einer kleinen Lounge und Kaffeebar. Unser Budget liegt bei etwa 95.000 € netto für Stand und Logistik.
 
-Ein erstes Konzept bräuchten wir bis Ende April. Unser CD-Manual hängt an.
+Ein erstes Konzept bräuchten wir bis Ende Januar. Unser CD-Manual hängt an.
 
 Viele Grüße
-Julia Brenner
-Marketing, Kessler Antriebstechnik GmbH, Heilbronn`;
+Dr. Petra Halbach
+Leitung Marketing, Kessler Antriebstechnik GmbH, Nürnberg`;
 
 const EXTRACT = [
   ['Kunde','Kessler Antriebstechnik GmbH, Heilbronn',0.99,'Kessler Antriebstechnik GmbH, Heilbronn'],
-  ['Ansprechpartnerin','Julia Brenner, Marketing',0.98,'Julia Brenner'],
+  ['Ansprechpartnerin','Dr. Petra Halbach, Leitung Marketing',0.98,'Dr. Petra Halbach'],
   ['Messe','MOTION.TEC 2027, Nürnberg',0.97,'MOTION.TEC'],
-  ['Laufzeit','23.–25.11.2027',0.95,'23. bis 25. November 2027'],
+  ['Laufzeit','07.–09.09.2027',0.95,'7. bis 9. September 2027'],
   ['Standwunsch','Eckstand, ca. 80 m²',0.92,'Eckstand mit rund 80 m²'],
   ['Exponat','Getriebemotor KX-400, ca. 850 kg, 400 V',0.9,'Getriebemotor KX-400'],
   ['Besprechung','2–3 parallele Gespräche',0.86,'2 bis 3 parallelen Gesprächen'],

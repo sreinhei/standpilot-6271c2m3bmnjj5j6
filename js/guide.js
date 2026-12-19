@@ -129,8 +129,9 @@ dr.addEventListener('click', e => {
   const s = e.target.closest('[data-gproj]'); if (s) return;
 });
 dr.addEventListener('change', e => { if (e.target.id === 'gdProj') { insp = e.target.value; paint(true); } });
+dr.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details[data-ph]')) { ui.phOpen = ui.phOpen || {}; ui.phOpen[d.dataset.ph] = d.open; save(); } }, true);
 dr.addEventListener('input', e => { if (e.target.id === 'gdNote') { ui.notes[e.target.dataset.k] = e.target.value; clearTimeout(noteT); noteT = setTimeout(() => { save(); const s = $('#gdSaved'); if (s) s.textContent = 'Gespeichert'; }, 400); const s = $('#gdSaved'); if (s) s.textContent = '…'; } });
-let noteT = 0, insp = null, paintT = 0;
+let noteT = 0, insp = null, paintT = 0, wasIn = false;
 addEventListener('keydown', e => {
   if (e.target.matches?.('input,textarea,select,[contenteditable]')) { if (e.key === 'Escape' && e.target.id === 'gdNote') closeDrawer(); return; }
   if (document.querySelector('#deckov.on') || $('#stage').classList.contains('focus')) return;
@@ -189,18 +190,28 @@ function instance(p) {
   return { p, f, fs, rows, next, done: rows.filter(r => r.done).length, late: rows.filter(r => r.state === 'late') };
 }
 function prozess() {
-  const list = A.projects(); if (!insp || !list.some(p => p.id === insp)) insp = A.cur().id;
+  const inP = document.body.classList.contains('inProject'), list = A.projects();
+  if (inP) insp = A.cur().id; else { if (wasIn) insp = null; if (insp && !list.some(x => x.id === insp)) insp = null; }
+  wasIn = inP;
+  const sel = inP ? `<div class="gdSel gdFix"><small>Prozessinstanz</small><b>${esc(A.cur().customer)} · ${esc(A.cur().id)}</b></div>`
+    : `<label class="gdSel">Prozessinstanz<select id="gdProj"><option value="" ${insp ? '' : 'selected'} disabled>Projekt wählen …</option>${list.map(x => `<option value="${esc(x.id)}" ${x.id === insp ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>`;
+  if (!insp) return sel + `<p class="gdEmpty">Wählen Sie ein Projekt, um Fortschritt, Soll-Termine und Verzug zu sehen.</p>`;
   const I = instance(list.find(p => p.id === insp)), { p, f, next } = I;
   const toAuf = days(TODAY, d0(f.aufbau)), pct = Math.round(I.done / STEPS.length * 100);
   const ampel = I.late.length ? ['bad', I.late.length + ' Schritt(e) im Verzug'] : next ? ['ok', 'im Plan'] : ['ok', 'abgeschlossen'];
-  let h = `<label class="gdSel">Prozessinstanz<select id="gdProj">${list.map(x => `<option value="${esc(x.id)}" ${x.id === insp ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>
+  let h = sel + `
   <div class="gdSum"><div class="gdRing" style="--p:${pct}"><b>${pct}%</b></div><div><b>${I.done} von ${STEPS.length} Schritten erledigt</b><span class="gdAmp ${ampel[0]}">${ampel[1]}</span>
   <small>${next ? `Nächster Schritt: <a href="#" data-ggo="${esc(p.id)}|${next.id}">${esc(next.title)}</a> · Soll ${fdt(I.rows.find(r => r.s === next).due)}` : 'Alle Schritte erledigt'}</small>
   <small>${esc(f.name)} · Aufbau ${fdt(d0(f.aufbau))}${toAuf > 0 ? ` · in ${toAuf} Tagen` : toAuf > -10 ? ' · läuft' : ''}</small></div></div>
   <div class="gdLeg"><span class="done">erledigt</span><span class="now">aktuell</span><span class="late">Verzug</span><span class="open">offen</span></div>`;
+  const curId = (p.id === A.S.pid && STEPS.some(x => x.id === A.S.step)) ? A.S.step : next?.id;
+  ui.phOpen = ui.phOpen || {};
   PHASES.forEach(ph => {
     const rs = I.rows.filter(r => r.s.ph === ph.id), n = rs.filter(r => r.done).length;
-    h += `<div class="gdPhase" style="--c:${ph.color}"><div class="gdPhH"><b>${esc(ph.name)}</b><small>${n}/${rs.length}</small></div>${rs.map(r => `<a href="#" class="gdStep ${r.state} ${p.id === A.S.pid && r.s.id === A.S.step ? 'here' : ''}" data-ggo="${esc(p.id)}|${r.s.id}"><i></i><span>${esc(r.s.title)}<small>${esc(LANES[r.s.lane])}</small></span><time>${r.done ? (r.at ? '✓ ' + fdt(new Date(r.at)) : '✓') : 'Soll ' + fdt(r.due)}</time></a>`).join('')}</div>`;
+    const cur = rs.find(r => r.s.id === curId), late = rs.filter(r => r.state === 'late').length, key = p.id + ':' + ph.id;
+    const open = ui.phOpen[key] ?? !!cur;
+    const tail = cur ? `<em class="gdNow">${p.id === A.S.pid && cur.s.id === A.S.step ? 'Sie sind hier' : 'aktuell'}: ${esc(cur.s.title)}</em>` : late ? `<em class="gdLate">${late} im Verzug</em>` : n === rs.length ? '<em class="gdOk">erledigt</em>' : '';
+    h += `<details class="gdPhase${cur ? ' cur' : ''}" style="--c:${ph.color}" data-ph="${esc(key)}" ${open ? 'open' : ''}><summary class="gdPhH"><span class="gdPhT"><b>${esc(ph.name)}</b>${tail}</span><small>${n}/${rs.length}</small></summary>${rs.map(r => `<a href="#" class="gdStep ${r.state} ${p.id === A.S.pid && r.s.id === A.S.step ? 'here' : ''}" data-ggo="${esc(p.id)}|${r.s.id}"><i></i><span>${esc(r.s.title)}<small>${esc(LANES[r.s.lane])}</small></span><time>${r.done ? (r.at ? '✓ ' + fdt(new Date(r.at)) : '✓') : 'Soll ' + fdt(r.due)}</time></a>`).join('')}</details>`;
   });
   return h + `<p class="gdSmall">Abgeleitet aus dem Projektstatus: Soll-Termine relativ zum Messebeginn, Verzug gegenüber Stichtag ${fdt(TODAY)}. Erledigungsdaten werden ab jetzt mitprotokolliert.</p>`;
 }

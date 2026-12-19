@@ -93,7 +93,7 @@ function projectPos(p) {
 
 /* ---------------- Beispieldaten ---------------- */
 function seed() {
-  db = { v: 1, company: clone(COMPANY), customers: [], offers: [], invoices: [], seq: {}, pmap: {} };
+  db = { v: 2, company: clone(COMPANY), customers: [], offers: [], invoices: [], seq: {}, pmap: {} };
   D.PROJECTS.forEach(p => {
     const s = CUST[p.brand.name] || [], dom = s[7] || 'kunde.example';
     const c = db.customers.find(c => c.name === p.customer) || newCustomer(p.customer, {
@@ -191,7 +191,7 @@ function addPay(i, d, a, note, t = clock()) {
   log(i, `Zahlungseingang ${eur2(a)} (${note})` + (rest <= 0.005 ? ' – Rechnung vollständig bezahlt' : ` – offen ${eur2(rest)}`), d, t);
 }
 try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
-if (!db || db.v !== 1) seed();
+if (!db || db.v !== 2) seed();   // v2: MOTION.TEC im September, Kessler/Hollmann weiter im Ablauf
 const tag = ([t, c]) => `<span class="tag ${c}">${esc(t)}</span>`;
 
 /* ---------------- Ansichtszustand ---------------- */

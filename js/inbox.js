@@ -34,7 +34,7 @@ let preview = null;              // { st, snap, step }
 let notifyT = 0;
 
 const cur = () => (A.cur ? A.cur() : null);
-const eligible = p => p && (p.status === 'planung' || p.main);
+const eligible = p => p && (p.status === 'planung' || p.main) && (p.id !== A.S.pid || A.S.modelled);
 const fdate = d => { const x = d instanceof Date ? d : new Date(d); return String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0') + '.' + x.getFullYear(); };
 const hrs = min => nf(min / 60, 1) + ' h';
 const sign = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '±') + f(Math.abs(v));
@@ -42,7 +42,7 @@ const vehLabel = lp => lp.multi ? lp.loads.length + ' × ' + lp.veh.name : lp.ve
 
 function people(p) {
   let T = null; try { T = A.comm ? A.comm.team(p) : null; } catch (e) { T = null; }
-  const k = (T && T.kunde && T.kunde[0]) || { name: 'Julia Brenner', mail: 'j.brenner@kunde.example', role: 'Marketing' };
+  const k = (T && T.kunde && T.kunde[0]) || { name: 'Kundenkontakt', mail: 'kontakt@kunde.example', role: 'Marketing' };
   const pl = (T && T.intern && T.intern[0] && T.intern[0].name && !/nicht besetzt/.test(T.intern[0].name)) ? T.intern[0].name : (p.pl && p.pl !== 'offen' ? p.pl : 'Ihr Projektteam');
   const des = T && T.intern && T.intern[1] ? T.intern[1].name : 'Design & 3D';
   return { k, pl, des };
@@ -264,6 +264,8 @@ function showPreview() {
   close();
   A.toast(`Vorschau: ${R.ops.length} Änderungen aus der Mail von ${esc(mail(p).from.name)} – neue Elemente wachsen ins Modell.`);
 }
+(A.HOOK.beforeSwitch = A.HOOK.beforeSwitch || []).push(() => { if (preview) endPreview(true); });
+addEventListener('pagehide', () => { if (preview) { endPreview(true); A.keep(); } });
 function endPreview(silent) {
   if (!preview) return;
   const { st, snap } = preview; preview = null;
@@ -364,7 +366,7 @@ document.addEventListener('change', e => {
   paint(true);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(); return; }
+  if (e.key === 'Escape' && isOpen() && !document.querySelector('#cmdk:not([hidden])')) { e.stopPropagation(); close(); return; }
   if (e.key === 'Tab' && isOpen()) { // Fokus im Dialog halten
     const f = [...$('#ibxModal').querySelectorAll('button:not([disabled]),input,textarea')]; if (!f.length) return;
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }

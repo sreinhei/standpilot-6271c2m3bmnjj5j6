@@ -459,3 +459,4 @@ svg.map{max-width:380px;display:block;margin:0 auto}
 .kitRow input[type=number]{width:68px;height:32px}
 @media(max-width:850px){.projectLabel{display:none}.home svg{width:34px;height:34px}.home strong{font-size:18px}.home{gap:4px}.top{gap:8px;padding:8px}}
 .top .projectLabel small{color:#d9e3ed;opacity:1}.top .home small{color:#d9e3ed;opacity:1}.loadingPlan .vp{background:var(--card)}
+svg.noModel{display:block;width:100%;height:100%}

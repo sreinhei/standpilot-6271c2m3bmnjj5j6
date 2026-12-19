@@ -105,3 +105,15 @@ body.drawPin .gdraw{box-shadow:none}
 body.drawPin .rail{margin-right:min(410px,100vw);transition:margin .22s}
 #panel .fbtn{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-left:-4px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
 #panel .fbtn:focus-visible{outline:2px solid var(--acc)}
+.gdSel.gdFix{display:flex;flex-direction:column;gap:2px}.gdSel.gdFix small{color:var(--mute);font-size:11.5px}.gdSel.gdFix b{font-size:14px}
+.gdEmpty{color:var(--mute);font-size:13.5px;margin:14px 2px;line-height:1.5}
+details.gdPhase>summary{list-style:none;cursor:pointer;align-items:flex-start;padding:4px 4px 4px 0;border-radius:6px}
+details.gdPhase>summary::-webkit-details-marker{display:none}
+details.gdPhase>summary:hover{background:var(--sunk)}
+.gdPhT{display:flex;flex-direction:column;gap:1px;min-width:0}
+.gdPhT b::before{content:'▸';display:inline-block;width:14px;color:var(--mute);transition:transform .15s}
+details.gdPhase[open] .gdPhT b::before{transform:rotate(90deg)}
+.gdPhT em{font-style:normal;font-size:11.5px;padding-left:14px;color:var(--mute)}
+.gdPhT em.gdNow{color:var(--c);font-weight:700}.gdPhT em.gdLate{color:var(--bad)}.gdPhT em.gdOk{color:var(--ok)}
+details.gdPhase[open] .gdPhT em.gdOk{display:none}
+details.gdPhase.cur{background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:0 8px 8px 0}
