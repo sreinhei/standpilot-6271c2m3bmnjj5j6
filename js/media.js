@@ -107,9 +107,11 @@ function row(f) {
 
 /* ---------- Reiter „Medien“ in der Schublade ---------- */
 function drawerView() {
-  const inP = document.body.classList.contains('inProject'), p = A.cur(), c = custOf(p);
-  const pf = ofOwner('proj:' + p.id), st = A.S, photos = (st.photos || []).length, rnd = (A.renders || []).length;
-  let h = `<h3>Medien · ${esc(p.customer.replace(/ (GmbH|AG|SE)$/, ''))}</h3>${inP ? '' : '<p class="gdSmall">Kein Projekt geöffnet. Angezeigt wird das zuletzt geöffnete Projekt.</p>'}`;
+  const p = A.drawerProject?.() || null;
+  if (!p) return '<p class="gdEmpty">Wählen Sie oben ein Projekt, um Marke, Druckdaten und Dateien zu sehen.</p>';
+  const c = custOf(p), isCur = p.id === A.S.pid;
+  const pf = ofOwner('proj:' + p.id), st = isCur ? A.S : A.stateOf(p), photos = (st.photos || []).length, rnd = isCur ? (A.renders || []).length : 0;
+  let h = `<h3>Medien · ${esc(p.customer.replace(/ (GmbH|AG|SE)$/, ''))}</h3>`;
   if (c) {
     const b = brandOf(c), cf = ofOwner('cust:' + c.id);
     h += `<h4>Vom Kunden · gilt für alle Projekte</h4><div class="mbInh"><span class="mbLogo">${A.logoSVG(b.logo, b)}</span><div><b>${st.brandOwn ? 'Projekt nutzt eigene Marke' : 'Projekt erbt diese Marke'}</b><small>${esc(b.c1)} · ${esc(b.c2)}${b.font ? ' · ' + esc(b.font) : ''}</small></div></div>
@@ -153,7 +155,7 @@ document.addEventListener('change', async e => {
   if (t.dataset?.mbst) { const f = fileOf(t.dataset.mbst); if (f) { f.status = t.value; await put(f); A.toast(`${esc(f.name)}: ${STAT[f.status]}`); refresh(); } return; }
   if (t.dataset?.mb) { const [cid, k] = t.dataset.mb.split(':'), c = crm().db.customers.find(x => x.id === cid); brandOf(c)[k] = t.value; crm().save(); sync(); if (t.type === 'color' || k === 'name' || k === 'sub') crm().rerender(); return; }
   if (!t.dataset?.mbup || !t.files?.length) return;
-  const kind = t.dataset.mbup, p = A.cur(), list = [...t.files]; t.value = '';
+  const kind = t.dataset.mbup, p = (kind === 'proj' && A.drawerProject?.()) || A.cur(), list = [...t.files]; t.value = '';
   for (const file of list) {
     if (kind === 'cust-logo' || kind === 'proj-logo') {
       if (!/^image\//.test(file.type)) { A.toast('Bitte eine Bilddatei (SVG, PNG, JPG) wählen.'); continue; }

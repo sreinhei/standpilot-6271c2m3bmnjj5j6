@@ -117,3 +117,4 @@ details.gdPhase[open] .gdPhT b::before{transform:rotate(90deg)}
 .gdPhT em.gdNow{color:var(--c);font-weight:700}.gdPhT em.gdLate{color:var(--bad)}.gdPhT em.gdOk{color:var(--ok)}
 details.gdPhase[open] .gdPhT em.gdOk{display:none}
 details.gdPhase.cur{background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:0 8px 8px 0}
+.gdPbar{padding:10px 16px 0}.gdPbar[hidden]{display:none}.gdPbar .gdSel{margin:0}

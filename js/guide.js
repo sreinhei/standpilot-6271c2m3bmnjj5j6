@@ -99,6 +99,7 @@ document.body.insertAdjacentHTML('beforeend', `<button class="edgeTab" id="edgeT
     <div class="gmode" role="group" aria-label="Darstellung"><button data-gmode="lern" data-tip="Mit Erklärtexten, Hinweisen und Tooltips">Einsteiger</button><button data-gmode="profi" data-tip="Kompakt: ohne Erklärtexte und Tooltips">Profi</button></div>
     <button class="gdIc" id="gdPin" data-tip="Anheften: Inhalt rückt zur Seite">${IC.pin}</button><button class="gdIc" id="gdClose" aria-label="Schließen">${IC.x}</button></div>
   <nav class="gdTabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" data-gtab="${k}">${t}</button>`).join('')}</nav>
+  <div class="gdPbar" id="gdPbar" hidden></div>
   <div class="gdBody" id="gdBody"></div></aside>`);
 const dr = $('#gdraw');
 const isOpen = () => dr.classList.contains('open');
@@ -128,10 +129,28 @@ dr.addEventListener('click', e => {
   const c = e.target.closest('[data-gact]'); if (c && HOOK.act[c.dataset.gact]) { HOOK.act[c.dataset.gact](c, e); return; }
   const s = e.target.closest('[data-gproj]'); if (s) return;
 });
-dr.addEventListener('change', e => { if (e.target.id === 'gdProj') { insp = e.target.value; paint(true); } });
+dr.addEventListener('change', e => { if (e.target.id === 'gdProj') { dsel = e.target.value; paint(true); } });
 dr.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details[data-ph]')) { ui.phOpen = ui.phOpen || {}; ui.phOpen[d.dataset.ph] = d.open; save(); } }, true);
 dr.addEventListener('input', e => { if (e.target.id === 'gdNote') { ui.notes[e.target.dataset.k] = e.target.value; clearTimeout(noteT); noteT = setTimeout(() => { save(); const s = $('#gdSaved'); if (s) s.textContent = 'Gespeichert'; }, 400); const s = $('#gdSaved'); if (s) s.textContent = '…'; } });
-let noteT = 0, insp = null, paintT = 0, wasIn = false;
+let noteT = 0, dsel = null, paintT = 0, wasIn = false;
+/* Projekt der Schublade: im Projekt immer das geöffnete, sonst die gemeinsame Auswahl (anfangs leer) */
+function dproj() {
+  if (document.body.classList.contains('inProject')) { wasIn = true; return A.cur(); }
+  if (wasIn) { dsel = null; wasIn = false; }
+  return dsel ? A.projects().find(p => p.id === dsel) || null : null;
+}
+A.drawerProject = dproj;
+const NEEDS = ['prozess', 'kontext', 'team', 'medien', 'notizen', 'verlauf'];
+const needP = what => `<p class="gdEmpty">Wählen Sie oben ein Projekt, um ${what} zu sehen.</p>`;
+function pbar() {
+  const b = $('#gdPbar'); if (!b) return;
+  if (!NEEDS.includes(ui.tab)) { b.hidden = true; return; }
+  b.hidden = false;
+  const inP = document.body.classList.contains('inProject'), p = dproj();
+  const html = inP ? `<div class="gdSel gdFix"><small>Projekt</small><b>${esc(p.customer)} · ${esc(p.id)}</b></div>`
+    : `<label class="gdSel">Projekt<select id="gdProj"><option value="" ${p ? '' : 'selected'} disabled>Projekt wählen …</option>${A.projects().map(x => `<option value="${esc(x.id)}" ${p && x.id === p.id ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>`;
+  if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; }
+}
 addEventListener('keydown', e => {
   if (e.target.matches?.('input,textarea,select,[contenteditable]')) { if (e.key === 'Escape' && e.target.id === 'gdNote') closeDrawer(); return; }
   if (document.querySelector('#deckov.on') || $('#stage').classList.contains('focus')) return;
@@ -190,13 +209,9 @@ function instance(p) {
   return { p, f, fs, rows, next, done: rows.filter(r => r.done).length, late: rows.filter(r => r.state === 'late') };
 }
 function prozess() {
-  const inP = document.body.classList.contains('inProject'), list = A.projects();
-  if (inP) insp = A.cur().id; else { if (wasIn) insp = null; if (insp && !list.some(x => x.id === insp)) insp = null; }
-  wasIn = inP;
-  const sel = inP ? `<div class="gdSel gdFix"><small>Prozessinstanz</small><b>${esc(A.cur().customer)} · ${esc(A.cur().id)}</b></div>`
-    : `<label class="gdSel">Prozessinstanz<select id="gdProj"><option value="" ${insp ? '' : 'selected'} disabled>Projekt wählen …</option>${list.map(x => `<option value="${esc(x.id)}" ${x.id === insp ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>`;
-  if (!insp) return sel + `<p class="gdEmpty">Wählen Sie ein Projekt, um Fortschritt, Soll-Termine und Verzug zu sehen.</p>`;
-  const I = instance(list.find(p => p.id === insp)), { p, f, next } = I;
+  const P0 = dproj(), sel = '';
+  if (!P0) return needP('Fortschritt, Soll-Termine und Verzug');
+  const I = instance(P0), { p, f, next } = I;
   const toAuf = days(TODAY, d0(f.aufbau)), pct = Math.round(I.done / STEPS.length * 100);
   const ampel = I.late.length ? ['bad', I.late.length + ' Schritt(e) im Verzug'] : next ? ['ok', 'im Plan'] : ['ok', 'abgeschlossen'];
   let h = sel + `
@@ -216,8 +231,10 @@ function prozess() {
   return h + `<p class="gdSmall">Abgeleitet aus dem Projektstatus: Soll-Termine relativ zum Messebeginn, Verzug gegenüber Stichtag ${fdt(TODAY)}. Erledigungsdaten werden ab jetzt mitprotokolliert.</p>`;
 }
 function kontext() {
-  const inP = document.body.classList.contains('inProject'), p = A.cur(), f = A.fairOf(p), c = A.crm;
-  let h = inP ? '' : `<p class="gdSmall">Kein Projekt geöffnet. Angezeigt wird das zuletzt geöffnete Projekt.</p>`;
+  const inP = document.body.classList.contains('inProject'), p = dproj(), c = A.crm;
+  if (!p) return needP('Messe, Termine, Kunde und Belege');
+  const f = A.fairOf(p);
+  let h = '';
   h += `<h3>${esc(p.customer)}</h3><dl class="gdDl"><dt>Projekt</dt><dd>${esc(p.id)} · ${esc(((D.STATUS || []).find(x => x[0] === p.status) || [, p.status])[1])}</dd>
   <dt>Messe</dt><dd>${esc(f.name)}, ${esc(f.venue || '')}${f.hall ? ' · Halle ' + esc(f.hall) : ''}</dd>
   <dt>Termine</dt><dd>Aufbau ${fdt(d0(f.aufbau))} · Messe ${fdt(d0(f.start))}–${fdt(d0(f.end || f.start))} · Abbau bis ${fdt(d0(f.abbauEnd || f.end || f.start))}</dd>
@@ -240,13 +257,16 @@ function kontext() {
   return h;
 }
 function notizen() {
-  const inP = document.body.classList.contains('inProject'), p = A.cur(), k = inP ? p.id : '_allg';
-  return `<h3>${inP ? 'Notizen zu ' + esc(p.customer) : 'Allgemeine Notizen'}</h3><p class="gdSmall">${inP ? 'Gehören zu diesem Projekt und sind in jedem Schritt griffbereit.' : 'Öffne ein Projekt für projektbezogene Notizen.'} Gespeichert nur in diesem Browser.</p>
+  const p = dproj(); if (!p) return needP('die Notizen zum Projekt');
+  const k = p.id;
+  return `<h3>Notizen zu ${esc(p.customer)}</h3><p class="gdSmall">${'Gehören zu diesem Projekt und sind in jedem Schritt griffbereit.'} Gespeichert nur in diesem Browser.</p>
   <textarea id="gdNote" data-k="${esc(k)}" rows="14" placeholder="Telefonnotiz, offene Fragen, Absprachen …">${esc(ui.notes[k] || '')}</textarea><small id="gdSaved" class="gdSmall"></small>`;
 }
 function verlauf() {
-  if (!ui.hist.length) return '<p class="gdSmall">Noch kein Verlauf.</p>';
-  return `<h3>Zuletzt besucht</h3><div class="gdDocs">${ui.hist.map(x => `<button data-ggo="${esc(x.pid || '')}|${esc(x.id)}"><span>${esc(x.l)}</span><small>${esc(x.p || '')} · ${esc(x.t)}</small></button>`).join('')}</div>`;
+  const p = dproj(); if (!p) return needP('den Verlauf im Projekt');
+  const hs = ui.hist.filter(x => x.pid === p.id);
+  if (!hs.length) return `<h3>Verlauf · ${esc(p.customer)}</h3><p class="gdSmall">In diesem Projekt noch nichts besucht.</p>`;
+  return `<h3>Zuletzt besucht · ${esc(p.customer.replace(/ (GmbH|AG|SE)$/, ''))}</h3><div class="gdDocs">${hs.map(x => `<button data-ggo="${esc(x.pid || '')}|${esc(x.id)}"><span>${esc(x.l)}</span><small>${esc(x.p || '')} · ${esc(x.t)}</small></button>`).join('')}</div>`;
 }
 const VIEWS = { hilfe, prozess, kontext, notizen, verlauf };
 (A.drawerTabs || []).forEach(t => { VIEWS[t.k] = t.render; });
@@ -255,6 +275,7 @@ function paint(force) {
   if (!isOpen()) return;
   document.querySelectorAll('[data-gtab]').forEach(b => { b.classList.toggle('on', b.dataset.gtab === ui.tab); b.setAttribute('aria-selected', b.dataset.gtab === ui.tab); });
   document.querySelectorAll('[data-gmode]').forEach(b => b.classList.toggle('on', b.dataset.gmode === ui.mode));
+  pbar();
   if (!force && $('#gdBody').contains(document.activeElement)) return;
   const html = (VIEWS[ui.tab] || hilfe)(); if (!force && html === lastHtml) return; lastHtml = html;
   const y = $('#gdBody').scrollTop; $('#gdBody').innerHTML = html; $('#gdBody').scrollTop = y;
@@ -269,7 +290,7 @@ HOOK.render.push(() => {
   if (k !== lastKey) {
     lastKey = k;
     const now = new Date();
-    ui.hist = [{ id, pid: s ? p.id : '', l: s ? s.title : NAMES[id] || id, p: s ? p.customer.replace(/ (GmbH|AG|SE)$/, '') : '', t: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') }, ...ui.hist.filter(x => x.id + x.pid !== id + (s ? p.id : ''))].slice(0, 15);
+    ui.hist = [{ id, pid: s ? p.id : '', l: s ? s.title : NAMES[id] || id, p: s ? p.customer.replace(/ (GmbH|AG|SE)$/, '') : '', t: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') }, ...ui.hist.filter(x => x.id + x.pid !== id + (s ? p.id : ''))].slice(0, 60);
   }
   if (prevPid === A.S.pid && prevDone) {
     Object.keys(A.S.done).forEach(sid => { if (A.S.done[sid] && !prevDone[sid]) (ui.doneAt[A.S.pid] = ui.doneAt[A.S.pid] || {})[sid] = new Date().toISOString(); });

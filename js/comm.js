@@ -85,7 +85,7 @@ const points = p => {
 };
 
 /* ---------- Reiter „Team“ ---------- */
-let filt = 'Alle', q = '', insp = null, wasIn = false;
+let filt = 'Alle', q = '';
 function listHTML(p) {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean);
   const ev = events(p).filter(e => (filt === 'Alle' || e.type === filt) && w.every(x => (e.title + ' ' + e.sum + ' ' + e.body + ' ' + e.who.join(' ')).toLowerCase().includes(x)));
@@ -94,13 +94,9 @@ function listHTML(p) {
   <pre class="cmBody">${esc(e.body)}</pre>${e.pts.length ? `<ul class="cmPts">${e.pts.map(x => `<li class="${x.t}"><span>${x.t}</span>${esc(x.x)} <small>· ${esc(x.who)}</small></li>`).join('')}</ul>` : ''}<small class="cmSrc">Quelle: ${e.src === 'Brain' ? 'Brain (Beispieldaten)' : esc(e.src)}</small></details>`).join('');
 }
 function view() {
-  const inP = document.body.classList.contains('inProject'), list = A.projects();
-  if (inP) insp = A.cur().id; else { if (wasIn) insp = null; if (insp && !list.some(x => x.id === insp)) insp = null; }
-  wasIn = inP;
-  const sel = inP ? `<div class="gdSel gdFix"><small>Projekt</small><b>${esc(A.cur().customer)} · ${esc(A.cur().id)}</b></div>`
-    : `<label class="gdSel">Projekt<select id="cmProj"><option value="" ${insp ? '' : 'selected'} disabled>Projekt wählen …</option>${list.map(x => `<option value="${esc(x.id)}" ${x.id === insp ? 'selected' : ''}>${esc(x.customer)} · ${esc(x.id)}</option>`).join('')}</select></label>`;
-  if (!insp) return sel + `<p class="gdEmpty">Wählen Sie ein Projekt, um Team, offene Punkte und Kommunikation zu sehen.</p>`;
-  const p = list.find(x => x.id === insp), T = team(p), P = points(p).filter(x => x.t !== 'Entscheidung' && !x.done);
+  const p = A.drawerProject?.() || null, sel = '';
+  if (!p) return `<p class="gdEmpty">Wählen Sie oben ein Projekt, um Team, offene Punkte und Kommunikation zu sehen.</p>`;
+  const T = team(p), P = points(p).filter(x => x.t !== 'Entscheidung' && !x.done);
   const person = m => `<li><small>${esc(m.role)}</small><span>${esc(m.name)}</span>${m.mail ? `<a href="mailto:${esc(m.mail)}" title="${esc(m.mail)}">${TY['E-Mail']}</a>` : ''}${m.tel ? `<a href="tel:${esc(m.tel.replace(/\s/g, ''))}" title="${esc(m.tel)}">${TY.Telefonat}</a>` : ''}</li>`;
   return sel + `
   <div class="cmTeam"><div><h4>Projektteam</h4><ul>${T.intern.map(person).join('')}</ul></div><div><h4>Beim Kunden</h4><ul>${T.kunde.map(person).join('')}</ul></div></div>
@@ -114,10 +110,9 @@ function view() {
 (A.drawerTabs = A.drawerTabs || []).push({ k: 'team', t: 'Team', at: 3, render: view });
 const repaint = () => A.drawerPaint?.(true);
 document.addEventListener('change', e => {
-  if (e.target.id === 'cmProj') { insp = e.target.value; repaint(); }
   if (e.target.dataset?.cmdone) { store.done[e.target.dataset.cmdone] = true; save(); A.toast('Als erledigt markiert.'); repaint(); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'cmQ') { q = e.target.value; const p = A.projects().find(x => x.id === insp); $('#cmList').innerHTML = listHTML(p); } });
+document.addEventListener('input', e => { if (e.target.id === 'cmQ') { q = e.target.value; const p = A.drawerProject?.(); if (p) $('#cmList').innerHTML = listHTML(p); } });
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-cmf]'); if (f) { filt = f.dataset.cmf; repaint(); return; }
   const a = e.target.closest('[data-cmask]'); if (a) { ask(a.dataset.cmask); return; }
@@ -129,7 +124,8 @@ function ask(text) {
 }
 /* Simuliertes Einlesen: eine neue Nachricht des Kunden kommt hinzu */
 function sync(btn) {
-  const p = A.projects().find(x => x.id === insp), T = team(p), kd = T.kunde[0]?.name || 'Kunde', pl = T.intern[0].name;
+  const p = A.drawerProject?.(); if (!p) return;
+  const T = team(p), kd = T.kunde[0]?.name || 'Kunde', pl = T.intern[0].name;
   btn.disabled = true; btn.textContent = 'Liest ein …';
   setTimeout(() => {
     const n = (store.extra[p.id] || []).length;
